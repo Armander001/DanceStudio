@@ -44,3 +44,5 @@ Bash sidecar that takes a `project.json` exported from the SIMPLE version and co
 
 - Audio playback for the capture video (muted by default in the choreo tab; unmuted + volume control on the capture tab).
 - Frame-accurate stepping — detect the loaded video's real FPS instead of assuming 30; add a sub-frame fine-step for slow-motion footage.
+- Loading of youtube videos and instagram reels to chop them up aswell into a dance routine manager.
+- Dance Routine Manager where I can get a printed photoreel of steps from left to right with a small note at the bottom of each step if it's there. Suggestions can come from the audio of the video if applicable. 
