@@ -1,0 +1,3373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dance Step Studio Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #232323;
+  --surface3: #2c2c2c;
+  --border: #333;
+  --border-light: #444;
+  --text: #e8e4df;
+  --text-dim: #8a8580;
+  --text-muted: #5a5550;
+  --accent: #e8a849;
+  --accent-dim: #c4893a;
+  --accent-glow: rgba(232,168,73,0.15);
+  --salsa: #e85c49;
+  --bachata: #6b8ce8;
+  --success: #5cb87a;
+  --danger: #e85c49;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── HEADER ─── */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.app-brand { display: flex; align-items: center; gap: 10px; }
+.app-brand svg { width: 26px; height: 26px; color: var(--accent); }
+.app-brand h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+.app-brand h1 span { color: var(--accent); }
+.app-brand h1 em {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: normal;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent-glow);
+  color: var(--accent);
+  margin-left: 6px;
+  vertical-align: middle;
+  letter-spacing: 1px;
+}
+.tab-nav {
+  display: flex;
+  gap: 2px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 3px;
+  border: 1px solid var(--border);
+}
+.tab-nav button {
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.tab-nav button:hover { color: var(--text); }
+.tab-nav button.active { background: var(--accent); color: #111; }
+.header-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+.quota-meter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ─── BUTTONS ─── */
+button {
+  font-family: 'DM Sans', sans-serif;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+.btn-primary { background: var(--accent); color: #111; padding: 8px 16px; }
+.btn-primary:hover { background: #f0b85a; }
+.btn-secondary {
+  background: var(--surface2); color: var(--text); padding: 8px 14px;
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--surface3); border-color: var(--border-light); }
+.btn-ghost { background: transparent; color: var(--text-dim); padding: 6px 10px; }
+.btn-ghost:hover { color: var(--text); background: var(--surface2); }
+.btn-icon {
+  background: var(--surface2); color: var(--text-dim); padding: 8px;
+  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px;
+}
+.btn-icon:hover { color: var(--text); border-color: var(--border-light); }
+.btn-danger { background: var(--danger); color: white; padding: 8px 16px; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-danger-ghost {
+  background: transparent; color: var(--danger); padding: 6px 12px;
+  border: 1px solid var(--danger);
+}
+.btn-danger-ghost:hover { background: var(--danger); color: white; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ─── LAYOUT ─── */
+.app-body {
+  height: calc(100vh - 57px);
+  overflow: hidden;
+  position: relative;
+}
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+}
+.tab-panel.active { display: flex; flex-direction: column; }
+
+/* ─── LIBRARY ─── */
+.library-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.library-toolbar input[type=search],
+.library-toolbar select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+.library-toolbar input[type=search] { min-width: 200px; }
+.library-toolbar input[type=search]:focus, .library-toolbar select:focus {
+  outline: none; border-color: var(--accent);
+}
+.library-toolbar label {
+  font-size: 12px; color: var(--text-dim);
+  display: flex; gap: 6px; align-items: center; cursor: pointer;
+}
+.library-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+.library-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 12px 0;
+}
+.library-section-header h2 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--text);
+}
+.library-section-header .count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 8px;
+}
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.move-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: grab;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+}
+.move-card:hover { border-color: var(--border-light); transform: translateY(-1px); }
+.move-card.dragging { opacity: 0.4; cursor: grabbing; }
+.move-card.is-template { border-color: var(--accent-dim); }
+.move-card-thumb {
+  aspect-ratio: 4/3;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.move-card-thumb img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.move-card-thumb .placeholder-art {
+  color: var(--text-muted);
+  font-size: 42px;
+  opacity: 0.4;
+}
+.move-card-thumb .badge-style {
+  position: absolute; top: 6px; left: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; padding: 2px 6px;
+  border-radius: 3px;
+  color: white;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.move-card-thumb .badge-style.salsa { background: var(--salsa); }
+.move-card-thumb .badge-style.bachata { background: var(--bachata); }
+.move-card-thumb .badge-template {
+  position: absolute; top: 6px; right: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #111;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.move-card-body { padding: 10px 12px; flex: 1; }
+.move-card-body h4 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.move-card-body .meta {
+  font-size: 11px; color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.move-card-actions {
+  display: flex; gap: 4px; padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+}
+.move-card-actions button { flex: 1; font-size: 11px; padding: 4px 6px; }
+.empty-state-block {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* Video list (inside library) */
+.video-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+}
+.video-row .thumb {
+  width: 60px; height: 40px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.video-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.video-row .info { flex: 1; min-width: 0; }
+.video-row .info h5 { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-row .info .meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+/* ─── CAPTURE ─── */
+.capture-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.capture-banner .current-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.capture-banner .current-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: 18px;
+  color: var(--accent);
+}
+.capture-banner .unsaved { color: var(--danger); font-size: 11px; margin-left: 4px; }
+.capture-body {
+  display: grid;
+  grid-template-columns: var(--capture-left, 50%) 6px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+.capture-body .panel { padding: 20px; overflow-y: auto; min-width: 0; }
+.capture-splitter {
+  background: var(--border);
+  cursor: col-resize;
+  transition: background 0.15s;
+  user-select: none;
+  position: relative;
+}
+.capture-splitter::before {
+  content: ''; position: absolute; left: -3px; right: -3px; top: 0; bottom: 0;
+}
+.capture-splitter:hover, .capture-splitter.dragging { background: var(--accent); }
+body.col-resizing { cursor: col-resize; user-select: none; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  color: var(--text-dim);
+  text-align: center;
+}
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 48px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.video-container { background: #000; border-radius: var(--radius-lg); overflow: hidden; position: relative; }
+.video-container video { width: 100%; display: block; max-height: 50vh; object-fit: contain; background: #000; }
+.video-controls {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.video-timeline {
+  width: 100%; height: 6px;
+  -webkit-appearance: none; appearance: none;
+  background: var(--surface3); border-radius: 3px;
+  outline: none; cursor: pointer;
+}
+.video-timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--accent); border-radius: 50%;
+  cursor: grab;
+}
+.control-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; min-width: 0;
+}
+.control-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.playback-row .playback-group { flex-wrap: nowrap; }
+.aux-row { font-size: 11px; }
+.time-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; color: var(--text-dim); min-width: 120px;
+}
+.speed-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 2px 6px;
+  border-radius: 4px; background: var(--surface3); color: var(--text-dim);
+}
+.fps-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 2px 6px; margin-left: 4px;
+  border-radius: 4px; background: transparent; color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.volume-slider {
+  width: 64px; height: 4px;
+  -webkit-appearance: none; appearance: none;
+  background: var(--surface3); border-radius: 2px;
+  outline: none; cursor: pointer;
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px; height: 10px;
+  background: var(--accent); border-radius: 50%;
+  cursor: grab;
+}
+.volume-slider::-moz-range-thumb {
+  width: 10px; height: 10px; border: none;
+  background: var(--accent); border-radius: 50%;
+  cursor: grab;
+}
+
+.config-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.style-toggle {
+  display: flex;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.style-toggle button {
+  padding: 6px 16px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-size: 13px;
+  border-radius: 0;
+}
+.style-toggle button.active-salsa { background: var(--salsa); color: white; }
+.style-toggle button.active-bachata { background: var(--bachata); color: white; }
+.move-name-input {
+  flex: 1; min-width: 180px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+}
+.move-name-input:focus { outline: none; border-color: var(--accent); }
+.template-toggle {
+  display: flex; gap: 6px; align-items: center;
+  font-size: 12px; color: var(--text-dim);
+  padding: 6px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.template-toggle input { cursor: pointer; }
+
+.rhythm-tabs {
+  display: flex; gap: 4px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.rhythm-tab {
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 2px solid transparent;
+}
+.rhythm-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--accent-glow);
+}
+.rhythm-tab .tab-badge {
+  font-size: 10px; margin-left: 4px;
+  padding: 1px 5px; border-radius: 8px;
+  background: var(--surface3);
+}
+
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all 0.15s;
+}
+.step-card:hover { border-color: var(--border-light); }
+.step-card.has-snapshot { border-color: var(--accent-dim); }
+.step-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.step-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; font-weight: 700; color: var(--accent);
+}
+.step-pause {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.step-thumb {
+  aspect-ratio: 4/3;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.step-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.step-thumb .capture-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.step-thumb .capture-hint svg { width: 20px; height: 20px; }
+.step-thumb .snapshot-count {
+  position: absolute; top: 4px; right: 4px;
+  background: rgba(0,0,0,0.7);
+  color: var(--text);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.step-thumb .nav-arrows {
+  position: absolute; bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.step-thumb:hover .nav-arrows { opacity: 1; }
+.nav-arrows button {
+  width: 22px; height: 22px;
+  background: rgba(0,0,0,0.7);
+  color: white; border-radius: 50%;
+  font-size: 11px;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-actions { display: flex; gap: 4px; padding: 6px 8px; }
+.step-actions button { flex: 1; font-size: 11px; padding: 4px; }
+.step-note { border-top: 1px solid var(--border); padding: 6px 8px; }
+.step-note textarea {
+  width: 100%; background: transparent; border: none;
+  color: var(--text-dim);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px; resize: none; outline: none; min-height: 36px;
+}
+.step-note textarea::placeholder { color: var(--text-muted); }
+
+.metadata-section {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.meta-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+}
+.meta-header h3 {
+  font-size: 13px; font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.meta-header .chevron { color: var(--text-muted); transition: transform 0.2s; font-size: 14px; }
+.meta-header .chevron.open { transform: rotate(180deg); }
+.meta-body {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface2);
+}
+.meta-body.hidden { display: none; }
+.meta-field { display: flex; flex-direction: column; gap: 3px; }
+.meta-field.full { grid-column: 1 / -1; }
+.meta-field label {
+  font-size: 11px; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.meta-field input, .meta-field select, .meta-field textarea {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+}
+.meta-field input:focus, .meta-field select:focus, .meta-field textarea:focus {
+  outline: none; border-color: var(--accent);
+}
+.meta-field select { cursor: pointer; }
+.meta-field textarea { resize: vertical; min-height: 60px; }
+
+.export-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 0 0;
+  margin-top: 12px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 40%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.export-stats { font-size: 12px; color: var(--text-dim); }
+.export-stats strong { color: var(--text); }
+
+/* ─── CHOREOGRAPHY ─── */
+.choreo-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  flex: 1;
+  overflow: hidden;
+}
+.choreo-palette {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.choreo-palette .palette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.choreo-palette h3 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: 18px;
+  color: var(--text);
+}
+.palette-filters {
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.palette-filters input, .palette-filters select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+}
+.palette-filters input:focus, .palette-filters select:focus {
+  outline: none; border-color: var(--accent);
+}
+.palette-cards {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.palette-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+  transition: all 0.12s;
+}
+.palette-card:hover { border-color: var(--accent-dim); background: var(--surface3); }
+.palette-card.dragging { opacity: 0.4; cursor: grabbing; }
+.palette-card .thumb {
+  width: 52px; height: 40px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.palette-card .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.palette-card .thumb .placeholder { font-size: 18px; color: var(--text-muted); opacity: 0.5; }
+.palette-card .info { flex: 1; min-width: 0; }
+.palette-card .info h5 { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-card .info .tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; color: var(--text-muted);
+}
+.palette-card .info .tag.salsa { color: var(--salsa); }
+.palette-card .info .tag.bachata { color: var(--bachata); }
+
+.choreo-board {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.choreo-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.choreo-toolbar input[type=text],
+.choreo-toolbar input[type=number],
+.choreo-toolbar select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+}
+.choreo-toolbar input[type=number] { width: 70px; }
+.choreo-toolbar label {
+  font-size: 11px; color: var(--text-muted);
+  display: flex; gap: 4px; align-items: center;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.choreo-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.bar-strip {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bar-slot {
+  flex: 1;
+  min-width: 220px;
+  max-width: 260px;
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bar-slot.drag-over { border-color: var(--accent); background: var(--accent-glow); border-style: solid; }
+.bar-slot.filled { border-style: solid; border-color: var(--border-light); background: var(--surface); }
+.bar-slot.playing { border-color: var(--success); box-shadow: 0 0 16px rgba(92,184,122,0.3); }
+.bar-slot-header {
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.bar-slot-header .bar-num { color: var(--accent); font-weight: 700; }
+.bar-slot-header .set-tag { color: var(--text-dim); font-weight: 500; }
+.bar-slot-actions { display: flex; gap: 2px; }
+.bar-icon-btn {
+  background: transparent; color: var(--text-muted);
+  padding: 2px 6px; font-size: 11px; border: none; cursor: pointer;
+}
+.bar-icon-btn:hover { color: var(--accent); }
+.bar-name-input {
+  width: 100%; padding: 4px 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text);
+  font-size: 11px; font-family: inherit;
+  outline: none;
+}
+.bar-name-input:focus { border-color: var(--accent-dim); }
+.bar-name-input::placeholder { color: var(--text-muted); }
+.palette-card.bartpl { border-color: var(--accent-dim); position: relative; }
+.palette-card.bartpl .bar-icon-btn {
+  position: absolute; top: 4px; right: 4px;
+}
+.bar-slot-counts {
+  display: flex;
+  gap: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+}
+.bar-slot-counts .count {
+  flex: 1;
+  text-align: center;
+  padding: 3px 2px;
+  background: var(--surface2);
+  border-radius: 3px;
+  color: var(--text-dim);
+}
+.bar-slot-counts .count.pause { color: var(--text-muted); opacity: 0.4; }
+.bar-slot-counts .count.on { background: var(--accent); color: #111; font-weight: 700; }
+.bar-slot .move-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.bar-slot .move-chip .thumb {
+  width: 40px; height: 30px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.bar-slot .move-chip .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.bar-slot .move-chip .thumb .placeholder { font-size: 14px; color: var(--text-muted); opacity: 0.5; }
+.bar-slot .move-chip .name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-slot-empty {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--text-muted);
+  padding: 14px 0;
+  text-align: center;
+}
+.choreo-player {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.choreo-player video {
+  width: 320px;
+  max-height: 200px;
+  background: #000;
+  border-radius: var(--radius);
+}
+.choreo-player .player-info {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 8px;
+}
+.choreo-player .player-info > div { width: 100%; }
+.choreo-player .player-info .now-playing {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px;
+  line-height: 1.1;
+  color: var(--accent);
+  margin: 4px 0 8px;
+  word-break: break-word;
+}
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--success);
+  color: white;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  font-size: 13px; font-weight: 500;
+  z-index: 100;
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.error { background: var(--danger); }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ─── CAPTURE FLASH ─── */
+@keyframes flash {
+  0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; }
+}
+.capture-flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+}
+.capture-flash.on { animation: flash 0.3s ease; }
+
+/* ─── MODALS ─── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  max-width: 520px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.modal-box h2 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  margin-bottom: 14px;
+  color: var(--accent);
+  font-size: 22px;
+}
+.modal-box .modal-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-box .modal-row:last-child { border: none; }
+.modal-key {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface3);
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 12px; color: var(--accent);
+}
+.choreo-item {
+  display: flex; gap: 10px; align-items: center;
+  padding: 8px; background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 6px;
+}
+.choreo-item .info { flex: 1; }
+.choreo-item .info h5 { font-size: 13px; font-weight: 500; }
+.choreo-item .info .meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .capture-body { grid-template-columns: 1fr; }
+  .capture-body .panel-left { border-right: none; border-bottom: 1px solid var(--border); max-height: 55vh; }
+  .capture-splitter { display: none; }
+  .choreo-layout { grid-template-columns: 220px 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.3"/>
+      <path d="M12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12" stroke-linecap="round"/>
+      <path d="M17 7L14.5 9.5M7 17L9.5 14.5M17 17L14.5 14.5M7 7L9.5 9.5" stroke-linecap="round" opacity="0.5"/>
+    </svg>
+    <h1>Dance Step <span>Studio</span><em>Pro</em></h1>
+  </div>
+  <nav class="tab-nav">
+    <button data-tab="library" class="active" onclick="switchTab('library')">📚 Library</button>
+    <button data-tab="capture" onclick="switchTab('capture')">🎥 Capture</button>
+    <button data-tab="choreo" onclick="switchTab('choreo')">🎶 Choreography</button>
+  </nav>
+  <div class="header-actions">
+    <span class="quota-meter" id="quotaMeter" title="Storage used">—</span>
+    <button class="btn-ghost" onclick="showShortcuts()" title="Keyboard shortcuts">⌨</button>
+    <button class="btn-secondary btn-sm" onclick="exportDatabaseBackup()" title="Export full database as JSON">↓ Backup</button>
+    <button class="btn-secondary btn-sm" onclick="document.getElementById('backupInput').click()" title="Restore from backup">↑ Restore</button>
+    <input type="file" id="backupInput" accept=".json" hidden onchange="importDatabaseBackup(event)">
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- ═══════════════ LIBRARY TAB ═══════════════ -->
+  <section class="tab-panel active" id="tab-library">
+    <div class="library-toolbar">
+      <input type="search" id="libSearch" placeholder="Search moves…" oninput="renderLibrary()">
+      <select id="libStyle" onchange="renderLibrary()">
+        <option value="">All styles</option>
+        <option value="salsa">Salsa</option>
+        <option value="bachata">Bachata</option>
+      </select>
+      <select id="libFamily" onchange="renderLibrary()">
+        <option value="">All families</option>
+      </select>
+      <select id="libLevel" onchange="renderLibrary()">
+        <option value="">All levels</option>
+        <option>beginner</option>
+        <option>beginner-intermediate</option>
+        <option>intermediate</option>
+        <option>intermediate-advanced</option>
+        <option>advanced</option>
+      </select>
+      <label><input type="checkbox" id="libTemplatesOnly" onchange="renderLibrary()"> templates only</label>
+      <select id="libSort" onchange="renderLibrary()">
+        <option value="updated_desc">Recently updated</option>
+        <option value="created_desc">Recently added</option>
+        <option value="name_asc">Name A→Z</option>
+        <option value="family">By family</option>
+      </select>
+      <div style="flex:1"></div>
+      <button class="btn-primary" onclick="openCaptureNew()">+ New Move</button>
+      <button class="btn-secondary" onclick="seedTemplates()">+ Seed Templates</button>
+      <button class="btn-secondary" onclick="document.getElementById('batchVideoInput').click()">+ Import Videos</button>
+      <input type="file" id="batchVideoInput" accept="video/*" multiple hidden onchange="batchImportVideos(event)">
+      <button class="btn-danger-ghost" onclick="clearLibrary()">Clear library</button>
+    </div>
+    <div class="library-body">
+      <div class="library-section-header">
+        <h2>Moves <span class="count" id="movesCount">0</span></h2>
+      </div>
+      <div class="library-grid" id="libraryGrid"></div>
+
+      <div class="library-section-header" style="margin-top:24px">
+        <h2>Videos <span class="count" id="videosCount">0</span></h2>
+        <button class="btn-ghost btn-sm" onclick="clearOrphanVideos()">Remove unused videos</button>
+      </div>
+      <div id="videoList"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ CAPTURE TAB ═══════════════ -->
+  <section class="tab-panel" id="tab-capture">
+    <div class="capture-banner">
+      <span class="current-label">Editing:</span>
+      <span class="current-name" id="currentMoveLabel">— new move —</span>
+      <span class="unsaved" id="unsavedIndicator" style="display:none">● unsaved</span>
+      <div style="flex:1"></div>
+      <button class="btn-secondary btn-sm" onclick="openCaptureNew()">+ New</button>
+      <button class="btn-secondary btn-sm" onclick="clearCaptureForm()">Clear form</button>
+      <button class="btn-secondary btn-sm" onclick="deleteCurrentMove()" id="deleteMoveBtn" style="display:none">🗑 Delete</button>
+      <button class="btn-primary btn-sm" onclick="saveCurrentMove()">💾 Save to Library</button>
+      <button class="btn-secondary btn-sm" onclick="exportObsidianMd()">📝 .md</button>
+      <button class="btn-secondary btn-sm" onclick="exportObsidianZip()">📦 .zip</button>
+    </div>
+    <div class="capture-body">
+      <!-- LEFT: VIDEO -->
+      <div class="panel panel-left" id="videoPanel">
+        <div id="emptyState" class="empty-state">
+          <div class="drop-zone" id="dropZone" onclick="document.getElementById('videoInput').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--text-muted)">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <polygon points="10,9 16,12 10,15" fill="currentColor" opacity="0.3"/>
+            </svg>
+            <h3>Drop a dance video here</h3>
+            <p>or click to browse. Saved to your library.</p>
+            <input type="file" id="videoInput" accept="video/*" hidden onchange="loadVideoFile(event)">
+            <p style="margin-top:12px;font-size:11px;color:var(--text-muted)">
+              Or pick a video already in your library:
+            </p>
+            <select id="existingVideoPicker" style="margin-top:8px;width:100%;max-width:280px" onchange="attachExistingVideo(this.value)"><option value="">— none —</option></select>
+          </div>
+        </div>
+
+        <div id="videoPlayer" style="display:none">
+          <div class="video-container">
+            <video id="video" preload="auto"></video>
+            <div class="capture-flash" id="captureFlash"></div>
+          </div>
+          <div class="video-controls">
+            <input type="range" class="video-timeline" id="timeline" min="0" max="1000" value="0" step="1">
+            <div class="control-row playback-row">
+              <div class="control-group playback-group">
+                <button class="btn-icon" onclick="skipFrames(-10)" title="Back 10 frames">⏪</button>
+                <button class="btn-icon" onclick="skipFrames(-1)" title="Previous frame (← / A)">◀</button>
+                <button class="btn-icon" onclick="fineStep(-1)" title="Fine step back (,)">⟨</button>
+                <button class="btn-icon" id="playBtn" onclick="togglePlay()" title="Play/Pause (Space)">▶</button>
+                <button class="btn-icon" onclick="fineStep(1)" title="Fine step forward (.)">⟩</button>
+                <button class="btn-icon" onclick="skipFrames(1)" title="Next frame (→ / S)">▶</button>
+                <button class="btn-icon" onclick="skipFrames(10)" title="Forward 10 frames">⏩</button>
+              </div>
+              <span class="time-display" id="timeDisplay">0:00.000 / 0:00</span>
+            </div>
+            <div class="control-row aux-row">
+              <div class="control-group">
+                <button class="btn-icon" id="muteBtn" onclick="toggleMute()" title="Mute / unmute (M)">🔊</button>
+                <input type="range" class="volume-slider" id="volume" min="0" max="1" step="0.01" value="1" oninput="setVolume(this.value)" title="Volume">
+                <span class="fps-badge" id="fpsBadge" title="Detected video frame rate">30fps</span>
+              </div>
+              <div class="control-group">
+                <button class="btn-ghost btn-sm" onclick="changeSpeed(-0.25)">−</button>
+                <span class="speed-badge" id="speedBadge">1.0×</span>
+                <button class="btn-ghost btn-sm" onclick="changeSpeed(0.25)">+</button>
+                <button class="btn-secondary btn-sm" onclick="document.getElementById('videoInput2').click()" style="margin-left:8px">Change Video</button>
+                <input type="file" id="videoInput2" accept="video/*" hidden onchange="loadVideoFile(event)">
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <span style="font-size:13px;color:var(--text-dim)">Select a step, then press <span class="modal-key">C</span> to capture</span>
+              <span style="font-size:12px;color:var(--text-muted)" id="selectedStepLabel">No step selected</span>
+            </div>
+            <div class="step-grid" id="quickStepBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="capture-splitter" id="captureSplitter" title="Drag to resize"></div>
+
+      <!-- RIGHT: STEPS & METADATA -->
+      <div class="panel" id="rightPanel">
+        <div class="config-bar">
+          <div class="style-toggle" id="styleToggle">
+            <button onclick="setStyle('salsa')" id="btnSalsa" class="active-salsa">Salsa</button>
+            <button onclick="setStyle('bachata')" id="btnBachata">Bachata</button>
+          </div>
+          <input type="text" class="move-name-input" id="moveName" placeholder="Move name (e.g. Cross-Body Lead)" oninput="markUnsaved()">
+          <label class="template-toggle" title="Save as reusable template">
+            <input type="checkbox" id="isTemplate" onchange="markUnsaved()"> ⭐ template
+          </label>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px">
+          <div class="rhythm-tabs" id="rhythmTabs"></div>
+          <div style="display:flex;gap:4px">
+            <button class="btn-ghost btn-sm" onclick="addRhythmSet()">+ Set</button>
+            <button class="btn-ghost btn-sm" onclick="removeRhythmSet()" id="removeSetBtn" style="color:var(--danger)">− Set</button>
+          </div>
+        </div>
+
+        <div id="stepCards"></div>
+
+        <div id="metadataSections">
+          <!-- Quick Review -->
+          <div class="metadata-section">
+            <div class="meta-header" onclick="toggleSection(this)">
+              <h3>Quick Review</h3>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="meta-body">
+              <div class="meta-field full"><label>Entry</label><input id="meta_entry" placeholder="How the move begins" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Action</label><input id="meta_action" placeholder="Core movement description" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Exit</label><input id="meta_exit" placeholder="How the move ends" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Cue</label><input id="meta_cue" placeholder="Lead/follow signal" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Memory Phrase</label><input id="meta_memory" placeholder="Short mnemonic to remember" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Common Mistake</label><input id="meta_mistake" placeholder="What usually goes wrong" oninput="markUnsaved()"></div>
+            </div>
+          </div>
+
+          <div class="metadata-section">
+            <div class="meta-header" onclick="toggleSection(this)">
+              <h3>Overview</h3>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="meta-body hidden">
+              <div class="meta-field">
+                <label>Role</label>
+                <select id="meta_role" onchange="markUnsaved()"><option value="">Select...</option><option>lead</option><option>follow</option></select>
+              </div>
+              <div class="meta-field">
+                <label>Rhythm Style</label>
+                <select id="meta_rhythm" onchange="markUnsaved()"><option value="">Select...</option>
+                  <option>LA on1</option><option>NY on2</option><option>mambo</option><option>Cuban</option>
+                  <option>casino</option><option>rueda</option><option>Cali</option><option>salsa drill</option>
+                  <option>bachata sensual</option><option>bachata moderna</option><option>bachata traditional</option>
+                  <option>unknown</option>
+                </select>
+              </div>
+              <div class="meta-field">
+                <label>Level</label>
+                <select id="meta_level" onchange="markUnsaved()"><option value="">Select...</option>
+                  <option>beginner</option><option>beginner-intermediate</option><option>intermediate</option>
+                  <option>intermediate-advanced</option><option>advanced</option>
+                </select>
+              </div>
+              <div class="meta-field">
+                <label>Move Family</label>
+                <select id="meta_family" onchange="markUnsaved()"><option value="">Select...</option>
+                  <option>right turn family</option><option>left turn family</option><option>cross-body family</option>
+                  <option>wrap family</option><option>hammerlock family</option><option>open break family</option>
+                  <option>enchufla family</option><option>dile que no family</option><option>setenta family</option>
+                  <option>vacílala family</option><option>copa family</option><option>sombrero family</option>
+                  <option>check turn family</option><option>travelling turn family</option><option>double turn family</option>
+                  <option>spin family</option><option>hand change family</option><option>passthrough family</option>
+                  <option>cuddle family</option><option>neck wrap family</option><option>free turn family</option>
+                  <option>shine / solo footwork</option><option>body movement</option><option>styling</option>
+                  <option>combo pattern</option><option>transition</option><option>basic step</option><option>other</option>
+                </select>
+              </div>
+              <div class="meta-field"><label>Instructor</label><input id="meta_instructor" placeholder="Instructor name" oninput="markUnsaved()"></div>
+              <div class="meta-field"><label>Class</label><input id="meta_class" placeholder="Class name" oninput="markUnsaved()"></div>
+              <div class="meta-field"><label>Date</label><input type="date" id="meta_date" onchange="markUnsaved()"></div>
+              <div class="meta-field"><label>Practice Status</label>
+                <select id="meta_status" onchange="markUnsaved()"><option value="">Select...</option>
+                  <option>not learned</option><option>familiar</option><option>can do slowly</option>
+                  <option>can do with music</option><option>can do socially</option>
+                  <option>needs cleanup</option><option>inconsistent</option><option>comfortable</option>
+                </select>
+              </div>
+              <div class="meta-field full"><label>Video Source</label><input id="meta_videoSource" placeholder="YouTube URL or file reference" oninput="markUnsaved()"></div>
+            </div>
+          </div>
+
+          <div class="metadata-section">
+            <div class="meta-header" onclick="toggleSection(this)">
+              <h3>Structure & Technique</h3>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="meta-body hidden">
+              <div class="meta-field full"><label>Lead Cue</label><input id="meta_leadCue" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Follow Response</label><input id="meta_followCue" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Hand Positions</label><input id="meta_hands" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Body Direction</label><input id="meta_bodyDir" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Footwork Note</label><input id="meta_footwork" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Timing Note</label><input id="meta_timing" oninput="markUnsaved()"></div>
+            </div>
+          </div>
+
+          <div class="metadata-section">
+            <div class="meta-header" onclick="toggleSection(this)">
+              <h3>Practice Notes</h3>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="meta-body hidden">
+              <div class="meta-field full"><label>What felt good</label><textarea id="meta_good" rows="2" oninput="markUnsaved()"></textarea></div>
+              <div class="meta-field full"><label>What felt unclear</label><textarea id="meta_unclear" rows="2" oninput="markUnsaved()"></textarea></div>
+              <div class="meta-field full"><label>What to drill next</label><textarea id="meta_drill" rows="2" oninput="markUnsaved()"></textarea></div>
+              <div class="meta-field full"><label>Social test goal</label><textarea id="meta_social" rows="2" oninput="markUnsaved()"></textarea></div>
+            </div>
+          </div>
+
+          <div class="metadata-section">
+            <div class="meta-header" onclick="toggleSection(this)">
+              <h3>Connections</h3>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="meta-body hidden">
+              <div class="meta-field full"><label>Related Moves</label><input id="meta_related" placeholder="Comma-separated" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Preceding Moves</label><input id="meta_preceding" oninput="markUnsaved()"></div>
+              <div class="meta-field full"><label>Following Moves</label><input id="meta_following" oninput="markUnsaved()"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <div class="export-stats" id="exportStats">No snapshots captured</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ CHOREOGRAPHY TAB ═══════════════ -->
+  <section class="tab-panel" id="tab-choreo">
+    <div class="choreo-layout">
+      <aside class="choreo-palette">
+        <div class="palette-header">
+          <h3>Palette</h3>
+          <span style="font-size:11px;color:var(--text-muted)">drag →</span>
+        </div>
+        <div class="palette-filters">
+          <input type="search" id="palSearch" placeholder="Search moves…" oninput="renderPalette()">
+          <select id="palStyle" onchange="renderPalette()" title="Dance style">
+            <option value="choreo">Match choreo style</option>
+            <option value="all">All styles</option>
+            <option value="salsa">Salsa only</option>
+            <option value="bachata">Bachata only</option>
+          </select>
+          <select id="palFilter" onchange="renderPalette()">
+            <option value="all">Moves + bar templates</option>
+            <option value="template">Move templates only</option>
+            <option value="custom">Custom moves only</option>
+            <option value="bartpl">Bar templates only</option>
+          </select>
+        </div>
+        <div class="palette-cards" id="paletteCards"></div>
+      </aside>
+      <main class="choreo-board">
+        <div class="choreo-toolbar">
+          <input type="text" id="choreoName" placeholder="Choreography name" style="min-width:200px" oninput="markChoreoUnsaved()">
+          <div class="style-toggle">
+            <button onclick="setChoreoStyle('salsa')" id="cBtnSalsa" class="active-salsa">Salsa</button>
+            <button onclick="setChoreoStyle('bachata')" id="cBtnBachata">Bachata</button>
+          </div>
+          <label>BPM <input type="number" id="choreoBpm" value="180" min="40" max="260" onchange="markChoreoUnsaved()"></label>
+          <label><input type="checkbox" id="choreoLoop"> loop</label>
+          <label><input type="checkbox" id="choreoClick"> metronome</label>
+          <button class="btn-primary btn-sm" onclick="playChoreo()" id="playChoreoBtn">▶ Play</button>
+          <button class="btn-secondary btn-sm" onclick="stopChoreo()">■ Stop</button>
+          <div style="flex:1"></div>
+          <button class="btn-secondary btn-sm" onclick="addBar()">+ Bar</button>
+          <button class="btn-secondary btn-sm" onclick="removeBar()">− Bar</button>
+          <button class="btn-danger-ghost btn-sm" onclick="clearChoreoBars()">Clear bars</button>
+          <button class="btn-secondary btn-sm" onclick="newChoreo()">✱ New</button>
+          <button class="btn-secondary btn-sm" onclick="openChoreoList()">☰ Load</button>
+          <button class="btn-primary btn-sm" onclick="saveCurrentChoreo()">💾 Save</button>
+        </div>
+        <div class="choreo-main">
+          <div class="bar-strip" id="barStrip"></div>
+          <div class="choreo-player">
+            <video id="choreoVideo" muted playsinline></video>
+            <div class="player-info">
+              <div>Now playing</div>
+              <div class="now-playing" id="choreoNowPlaying">—</div>
+              <div>Bar <strong id="choreoBarIdx">0</strong> of <strong id="choreoBarTotal">0</strong></div>
+              <div>Audio: <strong id="choreoAudioState">muted — click ▶ to enable sound</strong></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Shortcuts modal -->
+<div class="modal-overlay" id="shortcutsOverlay" onclick="hideShortcuts()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h2>Keyboard Shortcuts</h2>
+    <div class="modal-row"><span>Switch tabs</span><span class="modal-key">Ctrl+1 / 2 / 3</span></div>
+    <div class="modal-row"><span>Play / Pause (capture)</span><span class="modal-key">Space</span></div>
+    <div class="modal-row"><span>Previous / Next frame</span><span class="modal-key">← / →  or  A / S</span></div>
+    <div class="modal-row"><span>Back / Forward 10 frames</span><span class="modal-key">Shift+← / →</span></div>
+    <div class="modal-row"><span>Fine step (half-frame)</span><span class="modal-key">, / .</span></div>
+    <div class="modal-row"><span>Mute / unmute audio</span><span class="modal-key">M</span></div>
+    <div class="modal-row"><span>Capture current step</span><span class="modal-key">C</span></div>
+    <div class="modal-row"><span>Select step 1–8</span><span class="modal-key">1–8</span></div>
+    <div class="modal-row"><span>Cycle to next / previous step</span><span class="modal-key">Tab / Shift+Tab</span></div>
+    <div class="modal-row"><span>Next / Previous rhythm set</span><span class="modal-key">] / [</span></div>
+    <div class="modal-row"><span>Save current move</span><span class="modal-key">Ctrl+S</span></div>
+    <div class="modal-row"><span>Play choreography</span><span class="modal-key">Space (choreo tab)</span></div>
+    <div class="modal-row"><span>Close overlay</span><span class="modal-key">Esc</span></div>
+    <div style="margin-top:12px;text-align:right"><button class="btn-secondary" onclick="hideShortcuts()">Close</button></div>
+  </div>
+</div>
+
+<!-- Choreography list modal -->
+<div class="modal-overlay" id="choreoListOverlay" onclick="hideChoreoList()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h2>Saved Choreographies</h2>
+    <div id="choreoListBody" style="margin-bottom:12px">—</div>
+    <div style="text-align:right"><button class="btn-secondary" onclick="hideChoreoList()">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="setChooserOverlay" onclick="hideSetChooser()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h2 id="setChooserTitle">Pick a set</h2>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Drop the whole move as consecutive bars, or pick a single set for this bar.</p>
+    <div id="setChooserBody" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+    <div style="text-align:right"><button class="btn-secondary" onclick="hideSetChooser()">Cancel</button></div>
+  </div>
+</div>
+
+<canvas id="captureCanvas" style="display:none"></canvas>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// INDEXEDDB LAYER
+// ═══════════════════════════════════════════════════════════════════
+const DB_NAME = 'DanceStudioProDB';
+const DB_VERSION = 2;
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('videos')) {
+        const s = d.createObjectStore('videos', { keyPath: 'id' });
+        s.createIndex('name', 'name');
+        s.createIndex('addedAt', 'addedAt');
+      }
+      if (!d.objectStoreNames.contains('moves')) {
+        const s = d.createObjectStore('moves', { keyPath: 'id' });
+        s.createIndex('updatedAt', 'updatedAt');
+        s.createIndex('createdAt', 'createdAt');
+        s.createIndex('name', 'name');
+        s.createIndex('style', 'style');
+        s.createIndex('isTemplate', 'isTemplate');
+      }
+      if (!d.objectStoreNames.contains('choreographies')) {
+        const s = d.createObjectStore('choreographies', { keyPath: 'id' });
+        s.createIndex('updatedAt', 'updatedAt');
+        s.createIndex('name', 'name');
+      }
+      if (!d.objectStoreNames.contains('barTemplates')) {
+        const s = d.createObjectStore('barTemplates', { keyPath: 'id' });
+        s.createIndex('updatedAt', 'updatedAt');
+        s.createIndex('name', 'name');
+        s.createIndex('style', 'style');
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function tx(storeName, mode = 'readonly') {
+  return db.transaction(storeName, mode).objectStore(storeName);
+}
+
+function dbGet(store, id) {
+  return new Promise((resolve, reject) => {
+    const r = tx(store).get(id);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+function dbPut(store, obj) {
+  return new Promise((resolve, reject) => {
+    const r = tx(store, 'readwrite').put(obj);
+    r.onsuccess = () => resolve(obj);
+    r.onerror = () => reject(r.error);
+  });
+}
+function dbDel(store, id) {
+  return new Promise((resolve, reject) => {
+    const r = tx(store, 'readwrite').delete(id);
+    r.onsuccess = () => resolve();
+    r.onerror = () => reject(r.error);
+  });
+}
+function dbAll(store) {
+  return new Promise((resolve, reject) => {
+    const r = tx(store).getAll();
+    r.onsuccess = () => resolve(r.result || []);
+    r.onerror = () => reject(r.error);
+  });
+}
+function dbClear(store) {
+  return new Promise((resolve, reject) => {
+    const r = tx(store, 'readwrite').clear();
+    r.onsuccess = () => resolve();
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function updateQuota() {
+  if (!navigator.storage || !navigator.storage.estimate) return;
+  try {
+    const { usage, quota } = await navigator.storage.estimate();
+    const mb = (usage / 1024 / 1024).toFixed(1);
+    const pct = quota ? (usage / quota * 100).toFixed(1) : '?';
+    document.getElementById('quotaMeter').textContent = `${mb} MB · ${pct}%`;
+  } catch (e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DOMAIN MODEL
+// ═══════════════════════════════════════════════════════════════════
+const SALSA_STEPS = [1,2,3,5,6,7];
+const BACHATA_STEPS = [1,2,3,4,5,6,7,8];
+
+function uid(prefix = 'id') {
+  return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function createEmptySet(style) {
+  const steps = style === 'salsa' ? SALSA_STEPS : BACHATA_STEPS;
+  const set = {};
+  steps.forEach(s => { set[s] = { snapshots: [], note: '', currentIdx: 0 }; });
+  return set;
+}
+
+function emptyMove(style = 'salsa') {
+  return {
+    id: uid('move'),
+    name: '',
+    style,
+    videoId: null,
+    isTemplate: false,
+    rhythmSets: [createEmptySet(style)],
+    metadata: {},
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+function emptyChoreo() {
+  return {
+    id: uid('cho'),
+    name: '',
+    style: 'salsa',
+    bpm: 180,
+    bars: [null, null, null, null], // 4 empty bars by default
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+const state = {
+  currentTab: 'library',
+  // capture
+  current: emptyMove('salsa'),
+  currentSet: 0,
+  selectedStep: null,
+  speed: 1.0,
+  unsaved: false,
+  // choreo
+  currentChoreo: emptyChoreo(),
+  choreoUnsaved: false,
+  choreoPlaying: false,
+  choreoBarIdx: 0,
+  choreoAudioReady: false,
+  choreoStopFlag: false,
+  // cached videos (data url cache so same video url across moves)
+  videoCache: new Map(), // id -> object url
+  // cached lists
+  movesList: [],
+  videosList: [],
+  choreosList: [],
+  barTemplatesList: [],
+};
+
+let dragPayload = null;
+
+function getSteps(style) {
+  return (style || state.current.style) === 'salsa' ? SALSA_STEPS : BACHATA_STEPS;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  state.currentTab = tab;
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.tab-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  if (tab === 'library') renderLibrary();
+  if (tab === 'choreo') {
+    Promise.all([refreshMovesList(), refreshBarTemplatesList()])
+      .then(() => { renderPalette(); renderBarStrip(); });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// VIDEO LIBRARY (per-video blob storage)
+// ═══════════════════════════════════════════════════════════════════
+async function saveVideoToLibrary(file) {
+  const id = uid('vid');
+  // Generate a thumbnail (first-frame at ~0.5s)
+  const thumb = await generateVideoThumbnail(file);
+  const record = {
+    id,
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    blob: file, // stored as File blob
+    thumbnail: thumb,
+    addedAt: Date.now(),
+  };
+  await dbPut('videos', record);
+  await updateQuota();
+  return record;
+}
+
+function generateVideoThumbnail(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.src = url;
+    v.muted = true;
+    v.preload = 'metadata';
+    v.playsInline = true;
+    v.addEventListener('loadedmetadata', () => {
+      v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1);
+    });
+    v.addEventListener('seeked', () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 320;
+      const ratio = v.videoHeight / v.videoWidth || 0.75;
+      canvas.width = Math.min(v.videoWidth || maxW, maxW);
+      canvas.height = canvas.width * ratio;
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+      URL.revokeObjectURL(url);
+      resolve(dataUrl);
+    }, { once: true });
+    v.addEventListener('error', () => { URL.revokeObjectURL(url); resolve(null); });
+  });
+}
+
+async function getVideoObjectUrl(videoId) {
+  if (!videoId) return null;
+  if (state.videoCache.has(videoId)) return state.videoCache.get(videoId);
+  const rec = await dbGet('videos', videoId);
+  if (!rec) return null;
+  const url = URL.createObjectURL(rec.blob);
+  state.videoCache.set(videoId, url);
+  return url;
+}
+
+async function batchImportVideos(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  toast(`Importing ${files.length} video${files.length>1?'s':''}…`);
+  for (const f of files) {
+    if (!f.type.startsWith('video/')) continue;
+    await saveVideoToLibrary(f);
+  }
+  await refreshVideosList();
+  renderLibrary();
+  refreshExistingVideoPicker();
+  toast(`Imported ${files.length} video${files.length>1?'s':''}`);
+  e.target.value = '';
+}
+
+async function clearOrphanVideos() {
+  if (!confirm('Remove videos not used by any move in the library?')) return;
+  const videos = await dbAll('videos');
+  const moves = await dbAll('moves');
+  const used = new Set(moves.map(m => m.videoId).filter(Boolean));
+  let removed = 0;
+  for (const v of videos) {
+    if (!used.has(v.id)) { await dbDel('videos', v.id); removed++; }
+  }
+  state.videoCache.clear();
+  await refreshVideosList();
+  renderLibrary();
+  refreshExistingVideoPicker();
+  await updateQuota();
+  toast(`Removed ${removed} unused video${removed!==1?'s':''}`);
+}
+
+async function deleteVideo(id) {
+  if (!confirm('Delete this video? Moves that reference it will lose their video link.')) return;
+  await dbDel('videos', id);
+  state.videoCache.delete(id);
+  // Detach from any moves referencing it
+  const moves = await dbAll('moves');
+  for (const m of moves) {
+    if (m.videoId === id) { m.videoId = null; await dbPut('moves', m); }
+  }
+  await refreshVideosList();
+  renderLibrary();
+  refreshExistingVideoPicker();
+  await updateQuota();
+  toast('Video deleted');
+}
+
+async function refreshVideosList() {
+  state.videosList = await dbAll('videos');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LIBRARY RENDERING
+// ═══════════════════════════════════════════════════════════════════
+async function refreshMovesList() {
+  state.movesList = await dbAll('moves');
+}
+
+async function renderLibrary() {
+  await refreshMovesList();
+  await refreshVideosList();
+  // Populate family filter from distinct values
+  const familyEl = document.getElementById('libFamily');
+  const existingFam = familyEl.value;
+  const families = Array.from(new Set(state.movesList.map(m => m.metadata?.moveFamily).filter(Boolean))).sort();
+  familyEl.innerHTML = '<option value="">All families</option>' + families.map(f => `<option>${escapeHtml(f)}</option>`).join('');
+  familyEl.value = existingFam;
+
+  const q = (document.getElementById('libSearch').value || '').toLowerCase();
+  const sty = document.getElementById('libStyle').value;
+  const fam = document.getElementById('libFamily').value;
+  const lvl = document.getElementById('libLevel').value;
+  const tplOnly = document.getElementById('libTemplatesOnly').checked;
+  const sort = document.getElementById('libSort').value;
+
+  let moves = state.movesList.filter(m => {
+    if (sty && m.style !== sty) return false;
+    if (fam && m.metadata?.moveFamily !== fam) return false;
+    if (lvl && m.metadata?.level !== lvl) return false;
+    if (tplOnly && !m.isTemplate) return false;
+    if (q) {
+      const hay = [
+        m.name, m.metadata?.moveFamily, m.metadata?.instructor, m.metadata?.class_,
+        m.metadata?.entry, m.metadata?.action, m.metadata?.memoryPhrase,
+      ].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const cmp = {
+    updated_desc: (a,b) => (b.updatedAt||0) - (a.updatedAt||0),
+    created_desc: (a,b) => (b.createdAt||0) - (a.createdAt||0),
+    name_asc: (a,b) => (a.name||'').localeCompare(b.name||''),
+    family: (a,b) => (a.metadata?.moveFamily||'').localeCompare(b.metadata?.moveFamily||''),
+  }[sort] || ((a,b) => 0);
+  moves.sort(cmp);
+
+  document.getElementById('movesCount').textContent = moves.length;
+  document.getElementById('videosCount').textContent = state.videosList.length;
+
+  const grid = document.getElementById('libraryGrid');
+  if (!moves.length) {
+    grid.innerHTML = '<div class="empty-state-block">No moves yet. Click <strong>+ New Move</strong> to capture one, or <strong>+ Seed Templates</strong> to add common patterns.</div>';
+  } else {
+    grid.innerHTML = moves.map(renderMoveCard).join('');
+  }
+
+  // Wire drag handlers
+  grid.querySelectorAll('.move-card').forEach(el => {
+    el.addEventListener('dragstart', onPaletteCardDragStart);
+    el.addEventListener('dragend', onPaletteCardDragEnd);
+  });
+
+  // Videos list
+  const videoList = document.getElementById('videoList');
+  if (!state.videosList.length) {
+    videoList.innerHTML = '<div class="empty-state-block">No videos yet. Drop videos in Capture or use <strong>+ Import Videos</strong>.</div>';
+  } else {
+    videoList.innerHTML = state.videosList
+      .slice()
+      .sort((a,b) => (b.addedAt||0)-(a.addedAt||0))
+      .map(v => {
+        const used = moves.filter(m => m.videoId === v.id).length;
+        const sizeMb = (v.size / 1024 / 1024).toFixed(1);
+        return `<div class="video-row">
+          <div class="thumb">${v.thumbnail ? `<img src="${v.thumbnail}">` : '🎬'}</div>
+          <div class="info">
+            <h5>${escapeHtml(v.name)}</h5>
+            <div class="meta">${sizeMb} MB · ${used} move${used!==1?'s':''} · ${formatDate(v.addedAt)}</div>
+          </div>
+          <button class="btn-secondary btn-sm" onclick="openCaptureForNewMoveWithVideo('${v.id}')">+ Move</button>
+          <button class="btn-ghost btn-sm" onclick="deleteVideo('${v.id}')" style="color:var(--danger)">🗑</button>
+        </div>`;
+      }).join('');
+  }
+}
+
+function renderMoveCard(m) {
+  const thumb = findMoveThumbnail(m);
+  const counts = countSnapshots(m);
+  return `<div class="move-card ${m.isTemplate ? 'is-template' : ''}" draggable="true" data-move-id="${m.id}">
+    <div class="move-card-thumb">
+      ${thumb ? `<img src="${thumb}">` : `<span class="placeholder-art">${m.style === 'salsa' ? '💃' : '🕺'}</span>`}
+      <span class="badge-style ${m.style}">${m.style}</span>
+      ${m.isTemplate ? '<span class="badge-template">tpl</span>' : ''}
+    </div>
+    <div class="move-card-body">
+      <h4>${escapeHtml(m.name || '(unnamed)')}</h4>
+      <div class="meta">${m.metadata?.moveFamily || '—'} · ${counts} snap${counts!==1?'s':''} · ${m.rhythmSets.length} set${m.rhythmSets.length!==1?'s':''}</div>
+    </div>
+    <div class="move-card-actions">
+      <button class="btn-ghost" onclick="editMove('${m.id}')">✎ Edit</button>
+      <button class="btn-ghost" onclick="toggleTemplateFlag('${m.id}')">${m.isTemplate ? '★ Unpin' : '☆ Template'}</button>
+      <button class="btn-ghost" onclick="deleteMove('${m.id}')" style="color:var(--danger)">🗑</button>
+    </div>
+  </div>`;
+}
+
+function findMoveThumbnail(m) {
+  for (const set of m.rhythmSets) {
+    for (const key of Object.keys(set)) {
+      const step = set[key];
+      if (step.snapshots && step.snapshots.length) return step.snapshots[0].dataUrl;
+    }
+  }
+  return null;
+}
+
+function countSnapshots(m) {
+  let total = 0;
+  for (const set of m.rhythmSets) {
+    for (const key of Object.keys(set)) total += (set[key].snapshots?.length || 0);
+  }
+  return total;
+}
+
+async function editMove(id) {
+  if (state.unsaved && !confirm('Discard unsaved changes to current move?')) return;
+  const m = await dbGet('moves', id);
+  if (!m) { toast('Move not found'); return; }
+  state.current = m;
+  state.currentSet = 0;
+  state.selectedStep = null;
+  state.unsaved = false;
+  populateCaptureUI();
+  switchTab('capture');
+}
+
+async function deleteMove(id) {
+  const m = await dbGet('moves', id);
+  if (!m) return;
+  if (!confirm(`Delete "${m.name || 'unnamed move'}"?`)) return;
+  await dbDel('moves', id);
+  if (state.current.id === id) {
+    state.current = emptyMove(state.current.style);
+    populateCaptureUI();
+  }
+  await renderLibrary();
+  await updateQuota();
+  toast('Move deleted');
+}
+
+async function toggleTemplateFlag(id) {
+  const m = await dbGet('moves', id);
+  if (!m) return;
+  m.isTemplate = !m.isTemplate;
+  m.updatedAt = Date.now();
+  await dbPut('moves', m);
+  if (state.current.id === id) {
+    state.current.isTemplate = m.isTemplate;
+    document.getElementById('isTemplate').checked = m.isTemplate;
+  }
+  await renderLibrary();
+}
+
+async function clearLibrary() {
+  if (!confirm('Clear the entire library — ALL moves, videos, and choreographies?\n\nThis cannot be undone. Consider backing up first.')) return;
+  if (!confirm('Really delete everything?')) return;
+  await dbClear('moves');
+  await dbClear('videos');
+  await dbClear('choreographies');
+  await dbClear('barTemplates').catch(() => {});
+  state.videoCache.forEach(url => URL.revokeObjectURL(url));
+  state.videoCache.clear();
+  state.current = emptyMove('salsa');
+  state.currentChoreo = emptyChoreo();
+  populateCaptureUI();
+  renderBarStrip();
+  await renderLibrary();
+  refreshExistingVideoPicker();
+  await updateQuota();
+  toast('Library cleared');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TEMPLATES (built-in seed)
+// ═══════════════════════════════════════════════════════════════════
+const SEED_TEMPLATES = [
+  { name: 'Basic Step',                style: 'salsa',   family: 'basic step',        mem: '123 · 567' },
+  { name: 'Side Basic',                style: 'salsa',   family: 'basic step',        mem: 'side-rock-replace' },
+  { name: 'Back Basic',                style: 'salsa',   family: 'basic step',        mem: 'back-rock-replace' },
+  { name: 'Cross-Body Lead',           style: 'salsa',   family: 'cross-body family', mem: 'CBL · pass her across' },
+  { name: 'Reverse Cross-Body Lead',   style: 'salsa',   family: 'cross-body family', mem: 'RCBL · mirror CBL' },
+  { name: 'He Turn (Lead Right Turn)', style: 'salsa',   family: 'right turn family', mem: 'lead spins right' },
+  { name: 'She Turn (Follow Right Turn)', style: 'salsa', family: 'right turn family', mem: 'inside right turn' },
+  { name: 'Left Turn (Follow)',        style: 'salsa',   family: 'left turn family',  mem: 'outside left turn' },
+  { name: 'Enchufla',                  style: 'salsa',   family: 'enchufla family',   mem: 'plug · swap places' },
+  { name: 'Hammerlock',                style: 'salsa',   family: 'hammerlock family', mem: 'arm behind back' },
+  { name: 'Bachata Basic',             style: 'bachata', family: 'basic step',        mem: '1234 · 5678 · tap' },
+  { name: 'Side-to-Side Basic',        style: 'bachata', family: 'basic step',        mem: 'step-step-step-tap' },
+  { name: 'Turn (Follow)',             style: 'bachata', family: 'right turn family', mem: 'underarm turn' },
+  { name: 'Cambre',                    style: 'bachata', family: 'body movement',     mem: 'lean back' },
+];
+
+async function seedTemplates() {
+  const existing = await dbAll('moves');
+  const existingNames = new Set(existing.filter(m => m.isTemplate).map(m => (m.name||'').toLowerCase()));
+  let added = 0;
+  for (const t of SEED_TEMPLATES) {
+    if (existingNames.has(t.name.toLowerCase())) continue;
+    const m = emptyMove(t.style);
+    m.name = t.name;
+    m.isTemplate = true;
+    m.metadata = { moveFamily: t.family, memoryPhrase: t.mem };
+    m.updatedAt = Date.now();
+    await dbPut('moves', m);
+    added++;
+  }
+  await renderLibrary();
+  toast(added ? `Added ${added} template${added!==1?'s':''}` : 'Templates already present');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CAPTURE VIEW
+// ═══════════════════════════════════════════════════════════════════
+const videoEl = () => document.getElementById('video');
+const timelineEl = () => document.getElementById('timeline');
+const FPS = 30;
+
+async function loadVideoFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  toast('Saving video to library…');
+  const rec = await saveVideoToLibrary(file);
+  state.current.videoId = rec.id;
+  markUnsaved();
+  await attachVideoToPlayer(rec.id);
+  await refreshVideosList();
+  refreshExistingVideoPicker();
+  e.target.value = '';
+}
+
+async function attachVideoToPlayer(videoId) {
+  if (!videoId) return;
+  const url = await getVideoObjectUrl(videoId);
+  if (!url) { toast('Video missing from library'); return; }
+  const v = videoEl();
+  v.src = url;
+  v.load();
+  _videoFps = FPS;
+  _fpsDetected = false;
+  const fpsBadge = document.getElementById('fpsBadge');
+  if (fpsBadge) fpsBadge.textContent = `~${FPS}fps`;
+  v.muted = false;
+  const volEl = document.getElementById('volume');
+  if (volEl) v.volume = parseFloat(volEl.value);
+  const muteBtn = document.getElementById('muteBtn');
+  if (muteBtn) muteBtn.textContent = '🔊';
+  v.onloadedmetadata = () => {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('videoPlayer').style.display = 'block';
+    v.currentTime = 0;
+    updateTimeDisplay();
+    renderQuickStepBar();
+  };
+}
+
+async function attachExistingVideo(videoId) {
+  if (!videoId) return;
+  state.current.videoId = videoId;
+  markUnsaved();
+  await attachVideoToPlayer(videoId);
+}
+
+async function refreshExistingVideoPicker() {
+  const sel = document.getElementById('existingVideoPicker');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— none —</option>' +
+    state.videosList.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
+  sel.value = prev;
+}
+
+// Drop zone
+document.addEventListener('dragover', e => {
+  if (state.currentTab !== 'capture') return;
+  const dz = document.getElementById('dropZone');
+  if (!dz) return;
+  e.preventDefault();
+  dz.classList.add('dragover');
+});
+document.addEventListener('dragleave', () => {
+  const dz = document.getElementById('dropZone');
+  if (dz) dz.classList.remove('dragover');
+});
+document.addEventListener('drop', async (e) => {
+  if (state.currentTab !== 'capture') return;
+  e.preventDefault();
+  const dz = document.getElementById('dropZone');
+  if (dz) dz.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('video/')) {
+    await loadVideoFile({ target: { files: [file], value: '' } });
+  }
+});
+
+function togglePlay() {
+  const v = videoEl();
+  if (v.paused) v.play(); else v.pause();
+}
+
+let _videoFps = FPS;
+let _fpsDetected = false;
+
+function currentFps() { return _videoFps || FPS; }
+
+function detectVideoFps() {
+  const v = videoEl();
+  if (!('requestVideoFrameCallback' in v)) return;
+  const mediaTimes = [];
+  const cb = (_now, metadata) => {
+    mediaTimes.push(metadata.mediaTime);
+    if (mediaTimes.length >= 6) {
+      const deltas = [];
+      for (let i = 1; i < mediaTimes.length; i++) {
+        const d = mediaTimes[i] - mediaTimes[i-1];
+        if (d > 0) deltas.push(d);
+      }
+      if (deltas.length) {
+        deltas.sort((a,b) => a - b);
+        const median = deltas[Math.floor(deltas.length / 2)];
+        if (median > 0.001 && median < 1) {
+          _videoFps = Math.round(1 / median);
+          _fpsDetected = true;
+          const badge = document.getElementById('fpsBadge');
+          if (badge) badge.textContent = `${_videoFps}fps`;
+        }
+      }
+      return;
+    }
+    v.requestVideoFrameCallback(cb);
+  };
+  v.requestVideoFrameCallback(cb);
+}
+
+function skipFrames(n) {
+  const v = videoEl();
+  v.pause();
+  v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + (n / currentFps())));
+  updateTimeDisplay();
+}
+
+// Half-frame step for sub-frame precision (useful on slow-motion or high-FPS footage)
+function fineStep(dir) {
+  const v = videoEl();
+  v.pause();
+  const step = dir / (currentFps() * 2);
+  v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + step));
+  updateTimeDisplay();
+}
+
+function toggleMute() {
+  const v = videoEl();
+  v.muted = !v.muted;
+  const btn = document.getElementById('muteBtn');
+  if (btn) btn.textContent = v.muted ? '🔇' : (v.volume < 0.01 ? '🔈' : '🔊');
+}
+
+function setVolume(val) {
+  const v = videoEl();
+  const vol = parseFloat(val);
+  v.volume = vol;
+  if (vol > 0 && v.muted) v.muted = false;
+  const btn = document.getElementById('muteBtn');
+  if (btn) btn.textContent = v.muted ? '🔇' : (vol < 0.01 ? '🔈' : (vol < 0.5 ? '🔉' : '🔊'));
+}
+
+function changeSpeed(delta) {
+  state.speed = Math.max(0.25, Math.min(3, state.speed + delta));
+  videoEl().playbackRate = state.speed;
+  document.getElementById('speedBadge').textContent = state.speed.toFixed(2) + '×';
+}
+
+function updateTimeDisplay() {
+  const v = videoEl();
+  const cur = v.currentTime || 0;
+  const dur = v.duration || 0;
+  const fmt = t => {
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    const ms = Math.floor((t % 1) * 1000);
+    return `${m}:${String(s).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+  };
+  const fmtShort = t => {
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    return `${m}:${String(s).padStart(2,'0')}`;
+  };
+  document.getElementById('timeDisplay').textContent = `${fmt(cur)} / ${fmtShort(dur)}`;
+}
+
+function captureFrame() {
+  const v = videoEl();
+  if (!v.src || state.selectedStep === null) { toast('Select a step first'); return; }
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = v.videoWidth;
+  canvas.height = v.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(v, 0, 0);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+  const step = state.current.rhythmSets[state.currentSet][state.selectedStep];
+  step.snapshots.push({ dataUrl, time: v.currentTime });
+  step.currentIdx = step.snapshots.length - 1;
+  const flash = document.getElementById('captureFlash');
+  flash.classList.remove('on');
+  void flash.offsetHeight;
+  flash.classList.add('on');
+  markUnsaved();
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+  toast(`Captured step ${state.selectedStep} (${step.snapshots.length} snap${step.snapshots.length>1?'s':''})`);
+}
+
+function setStyle(style) {
+  if (state.current.style === style) return;
+  // If current move has no snapshots, switch cleanly
+  const totalSnaps = countSnapshots(state.current);
+  if (totalSnaps && !confirm(`Switching style will reset ${state.current.rhythmSets.length} rhythm set${state.current.rhythmSets.length>1?'s':''}. Continue?`)) {
+    return;
+  }
+  state.current.style = style;
+  state.current.rhythmSets = [createEmptySet(style)];
+  state.currentSet = 0;
+  state.selectedStep = null;
+  document.getElementById('btnSalsa').className = style === 'salsa' ? 'active-salsa' : '';
+  document.getElementById('btnBachata').className = style === 'bachata' ? 'active-bachata' : '';
+  markUnsaved();
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+}
+
+function addRhythmSet() {
+  if (state.current.rhythmSets.length >= 8) return;
+  state.current.rhythmSets.push(createEmptySet(state.current.style));
+  state.currentSet = state.current.rhythmSets.length - 1;
+  markUnsaved();
+  renderRhythmTabs(); renderStepCards(); renderQuickStepBar();
+}
+
+function removeRhythmSet() {
+  if (state.current.rhythmSets.length <= 1) return;
+  if (!confirm('Remove this rhythm set?')) return;
+  state.current.rhythmSets.splice(state.currentSet, 1);
+  state.currentSet = Math.min(state.currentSet, state.current.rhythmSets.length - 1);
+  markUnsaved();
+  renderRhythmTabs(); renderStepCards(); renderQuickStepBar(); updateExportStats();
+}
+
+function selectSet(idx) {
+  state.currentSet = idx;
+  renderRhythmTabs(); renderStepCards(); renderQuickStepBar();
+}
+
+function renderRhythmTabs() {
+  const container = document.getElementById('rhythmTabs');
+  container.innerHTML = state.current.rhythmSets.map((set, i) => {
+    const count = Object.values(set).reduce((a, s) => a + (s.snapshots?.length||0), 0);
+    return `<button class="rhythm-tab ${i === state.currentSet ? 'active' : ''}" onclick="selectSet(${i})">
+      Set ${i + 1}${count ? `<span class="tab-badge">${count}</span>` : ''}
+    </button>`;
+  }).join('');
+  document.getElementById('removeSetBtn').style.display = state.current.rhythmSets.length > 1 ? '' : 'none';
+}
+
+function renderStepCards() {
+  const steps = getSteps();
+  const set = state.current.rhythmSets[state.currentSet];
+  const container = document.getElementById('stepCards');
+  container.innerHTML = `<div class="step-grid">${steps.map(s => {
+    const step = set[s];
+    const hasSnap = step.snapshots.length > 0;
+    const currentSnap = step.snapshots[step.currentIdx];
+    const isSelected = state.selectedStep === s;
+    return `<div class="step-card ${hasSnap ? 'has-snapshot' : ''}" style="${isSelected ? 'border-color:var(--accent);box-shadow:0 0 12px var(--accent-glow)' : ''}">
+      <div class="step-header">
+        <span class="step-number">${s}</span>
+        ${state.current.style === 'salsa' && (s === 3 || s === 7) ? '<span class="step-pause">→ pause</span>' : ''}
+      </div>
+      <div class="step-thumb" onclick="selectStep(${s})">
+        ${hasSnap
+          ? `<img src="${currentSnap.dataUrl}" alt="Step ${s}">
+             ${step.snapshots.length > 1 ? `<span class="snapshot-count">${step.currentIdx + 1}/${step.snapshots.length}</span>` : ''}
+             <div class="nav-arrows">
+               ${step.snapshots.length > 1 ? `
+                 <button onclick="event.stopPropagation();cycleSnap(${s},-1)">◀</button>
+                 <button onclick="event.stopPropagation();cycleSnap(${s},1)">▶</button>
+               ` : ''}
+             </div>`
+          : `<div class="capture-hint">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M14.31 8l1.395-1.86A2 2 0 0117.31 5h1.19a2 2 0 012 2v10a2 2 0 01-2 2H5.5a2 2 0 01-2-2V7a2 2 0 012-2h1.19a2 2 0 011.605 1.14L9.69 8"/></svg>
+               ${isSelected ? 'Press C' : 'Click to select'}
+             </div>`}
+      </div>
+      <div class="step-actions">
+        <button class="btn-secondary btn-sm" onclick="selectStep(${s})" style="${isSelected ? 'background:var(--accent);color:#111' : ''}">
+          ${isSelected ? '● Selected' : 'Select'}
+        </button>
+        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="deleteSnap(${s})" style="color:var(--danger)">✕</button>` : ''}
+        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="seekToSnap(${s})" title="Seek video here">⏱</button>` : ''}
+      </div>
+      <div class="step-note">
+        <textarea placeholder="Step notes…" onchange="setStepNote(${s}, this.value)">${escapeHtml(step.note || '')}</textarea>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderQuickStepBar() {
+  const steps = getSteps();
+  const set = state.current.rhythmSets[state.currentSet];
+  const container = document.getElementById('quickStepBar');
+  if (!container) return;
+  container.innerHTML = steps.map(s => {
+    const step = set[s];
+    const isSelected = state.selectedStep === s;
+    const hasSnap = step.snapshots.length > 0;
+    return `<button class="btn-sm" onclick="selectStep(${s})" style="
+      padding:8px 4px;
+      background:${isSelected ? 'var(--accent)' : hasSnap ? 'var(--surface3)' : 'var(--surface2)'};
+      color:${isSelected ? '#111' : hasSnap ? 'var(--accent)' : 'var(--text-dim)'};
+      border:1px solid ${isSelected ? 'var(--accent)' : hasSnap ? 'var(--accent-dim)' : 'var(--border)'};
+      font-family:'JetBrains Mono';font-weight:700;font-size:14px;
+      flex:1;min-width:0;
+    ">${s}${hasSnap ? ` ·${step.snapshots.length}` : ''}</button>`;
+  }).join('');
+}
+
+function selectStep(s) {
+  state.selectedStep = s;
+  document.getElementById('selectedStepLabel').textContent = `Step ${s} selected`;
+  renderStepCards(); renderQuickStepBar();
+}
+
+function cycleSelectedStep(dir) {
+  const steps = getSteps();
+  if (!steps.length) return;
+  const idx = steps.indexOf(state.selectedStep);
+  const next = idx === -1 ? (dir > 0 ? 0 : steps.length - 1)
+                          : (idx + dir + steps.length) % steps.length;
+  selectStep(steps[next]);
+}
+
+function cycleSnap(s, dir) {
+  const step = state.current.rhythmSets[state.currentSet][s];
+  step.currentIdx = (step.currentIdx + dir + step.snapshots.length) % step.snapshots.length;
+  renderStepCards();
+}
+
+function deleteSnap(s) {
+  const step = state.current.rhythmSets[state.currentSet][s];
+  if (!step.snapshots.length) return;
+  step.snapshots.splice(step.currentIdx, 1);
+  step.currentIdx = Math.min(step.currentIdx, Math.max(0, step.snapshots.length - 1));
+  markUnsaved();
+  renderStepCards(); renderQuickStepBar(); updateExportStats();
+}
+
+function seekToSnap(s) {
+  const step = state.current.rhythmSets[state.currentSet][s];
+  const snap = step.snapshots[step.currentIdx];
+  if (snap && snap.time !== undefined) videoEl().currentTime = snap.time;
+}
+
+function setStepNote(s, val) {
+  state.current.rhythmSets[state.currentSet][s].note = val;
+  markUnsaved();
+}
+
+function toggleSection(headerEl) {
+  headerEl.nextElementSibling.classList.toggle('hidden');
+  headerEl.querySelector('.chevron').classList.toggle('open');
+}
+
+function updateExportStats() {
+  const total = countSnapshots(state.current);
+  const sets = state.current.rhythmSets.length;
+  document.getElementById('exportStats').innerHTML = total
+    ? `<strong>${total}</strong> snapshot${total>1?'s':''} across <strong>${sets}</strong> set${sets>1?'s':''}`
+    : 'No snapshots captured';
+}
+
+function markUnsaved() {
+  state.unsaved = true;
+  document.getElementById('unsavedIndicator').style.display = '';
+}
+
+function clearUnsaved() {
+  state.unsaved = false;
+  document.getElementById('unsavedIndicator').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CAPTURE — PERSISTENCE
+// ═══════════════════════════════════════════════════════════════════
+function openCaptureNew() {
+  if (state.unsaved && !confirm('Discard unsaved changes to current move?')) return;
+  state.current = emptyMove(state.current.style);
+  state.currentSet = 0;
+  state.selectedStep = null;
+  clearUnsaved();
+  populateCaptureUI();
+  switchTab('capture');
+}
+
+async function openCaptureForNewMoveWithVideo(videoId) {
+  if (state.unsaved && !confirm('Discard unsaved changes to current move?')) return;
+  state.current = emptyMove(state.current.style);
+  state.current.videoId = videoId;
+  populateCaptureUI();
+  await attachVideoToPlayer(videoId);
+  switchTab('capture');
+}
+
+function clearCaptureForm() {
+  if (!confirm('Clear all fields in the current form? This does not delete saved moves.')) return;
+  const keptVideoId = state.current.videoId;
+  const keptStyle = state.current.style;
+  state.current = emptyMove(keptStyle);
+  state.current.videoId = keptVideoId;
+  state.currentSet = 0;
+  state.selectedStep = null;
+  clearUnsaved();
+  populateCaptureUI();
+}
+
+async function saveCurrentMove() {
+  // Pull form values into state.current
+  gatherFormIntoCurrent();
+  state.current.updatedAt = Date.now();
+  await dbPut('moves', state.current);
+  clearUnsaved();
+  await renderLibrary();
+  updateCurrentMoveLabel();
+  await updateQuota();
+  toast(`Saved "${state.current.name || 'unnamed move'}"`);
+}
+
+async function deleteCurrentMove() {
+  if (!state.current.id) return;
+  if (!confirm(`Delete "${state.current.name || 'this move'}" from library?`)) return;
+  await dbDel('moves', state.current.id);
+  state.current = emptyMove(state.current.style);
+  clearUnsaved();
+  populateCaptureUI();
+  await renderLibrary();
+  await updateQuota();
+  toast('Move deleted');
+}
+
+function gatherFormIntoCurrent() {
+  state.current.name = document.getElementById('moveName').value.trim();
+  state.current.isTemplate = document.getElementById('isTemplate').checked;
+  state.current.metadata = {
+    date: document.getElementById('meta_date').value,
+    role: document.getElementById('meta_role').value,
+    rhythmStyle: document.getElementById('meta_rhythm').value,
+    level: document.getElementById('meta_level').value,
+    moveFamily: document.getElementById('meta_family').value,
+    instructor: document.getElementById('meta_instructor').value,
+    class_: document.getElementById('meta_class').value,
+    videoSource: document.getElementById('meta_videoSource').value,
+    memoryPhrase: document.getElementById('meta_memory').value,
+    practiceStatus: document.getElementById('meta_status').value,
+    entry: document.getElementById('meta_entry').value,
+    action: document.getElementById('meta_action').value,
+    exit: document.getElementById('meta_exit').value,
+    cue: document.getElementById('meta_cue').value,
+    mistake: document.getElementById('meta_mistake').value,
+    leadCue: document.getElementById('meta_leadCue').value,
+    followCue: document.getElementById('meta_followCue').value,
+    hands: document.getElementById('meta_hands').value,
+    bodyDir: document.getElementById('meta_bodyDir').value,
+    footwork: document.getElementById('meta_footwork').value,
+    timing: document.getElementById('meta_timing').value,
+    good: document.getElementById('meta_good').value,
+    unclear: document.getElementById('meta_unclear').value,
+    drill: document.getElementById('meta_drill').value,
+    social: document.getElementById('meta_social').value,
+    related: document.getElementById('meta_related').value,
+    preceding: document.getElementById('meta_preceding').value,
+    following: document.getElementById('meta_following').value,
+  };
+}
+
+function populateCaptureUI() {
+  const m = state.current;
+  document.getElementById('moveName').value = m.name || '';
+  document.getElementById('isTemplate').checked = !!m.isTemplate;
+  document.getElementById('btnSalsa').className = m.style === 'salsa' ? 'active-salsa' : '';
+  document.getElementById('btnBachata').className = m.style === 'bachata' ? 'active-bachata' : '';
+  const md = m.metadata || {};
+  document.getElementById('meta_date').value = md.date || '';
+  document.getElementById('meta_role').value = md.role || '';
+  document.getElementById('meta_rhythm').value = md.rhythmStyle || '';
+  document.getElementById('meta_level').value = md.level || '';
+  document.getElementById('meta_family').value = md.moveFamily || '';
+  document.getElementById('meta_instructor').value = md.instructor || '';
+  document.getElementById('meta_class').value = md.class_ || '';
+  document.getElementById('meta_videoSource').value = md.videoSource || '';
+  document.getElementById('meta_memory').value = md.memoryPhrase || '';
+  document.getElementById('meta_status').value = md.practiceStatus || '';
+  document.getElementById('meta_entry').value = md.entry || '';
+  document.getElementById('meta_action').value = md.action || '';
+  document.getElementById('meta_exit').value = md.exit || '';
+  document.getElementById('meta_cue').value = md.cue || '';
+  document.getElementById('meta_mistake').value = md.mistake || '';
+  document.getElementById('meta_leadCue').value = md.leadCue || '';
+  document.getElementById('meta_followCue').value = md.followCue || '';
+  document.getElementById('meta_hands').value = md.hands || '';
+  document.getElementById('meta_bodyDir').value = md.bodyDir || '';
+  document.getElementById('meta_footwork').value = md.footwork || '';
+  document.getElementById('meta_timing').value = md.timing || '';
+  document.getElementById('meta_good').value = md.good || '';
+  document.getElementById('meta_unclear').value = md.unclear || '';
+  document.getElementById('meta_drill').value = md.drill || '';
+  document.getElementById('meta_social').value = md.social || '';
+  document.getElementById('meta_related').value = md.related || '';
+  document.getElementById('meta_preceding').value = md.preceding || '';
+  document.getElementById('meta_following').value = md.following || '';
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+  updateCurrentMoveLabel();
+  // Video attachment
+  if (m.videoId) {
+    attachVideoToPlayer(m.videoId);
+  } else {
+    document.getElementById('emptyState').style.display = '';
+    document.getElementById('videoPlayer').style.display = 'none';
+    videoEl().removeAttribute('src');
+  }
+}
+
+function updateCurrentMoveLabel() {
+  const label = state.current.name
+    ? state.current.name + (state.current.isTemplate ? ' ⭐' : '')
+    : '— new move —';
+  document.getElementById('currentMoveLabel').textContent = label;
+  const delBtn = document.getElementById('deleteMoveBtn');
+  // Only show delete when the current move is actually persisted
+  (async () => {
+    const saved = state.current.id ? await dbGet('moves', state.current.id) : null;
+    delBtn.style.display = saved ? '' : 'none';
+  })();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OBSIDIAN EXPORT
+// ═══════════════════════════════════════════════════════════════════
+function generateMarkdown(m, imageRefs) {
+  const safeName = m.moveName || 'Untitled Move';
+  const style = m.style || 'salsa';
+  const mocLink = style === 'salsa' ? '[[Salsa Class]]' : '[[Bachata Class]]';
+  const countsLabel = style === 'salsa' ? '1 2 3 — 5 6 7' : '1 2 3 4 5 6 7 8';
+  const tags = ['course', 'dance', style, 'move'];
+  const linkList = (str) => {
+    if (!str) return '- [[ ]]\n';
+    return str.split(',').map(s => `- [[${s.trim()}]]`).join('\n') + '\n';
+  };
+
+  let md = `---
+Date: ${m.date || ''}
+MoveName: ${safeName}
+Style: ${style.charAt(0).toUpperCase() + style.slice(1)}
+Role: ${m.role || ''}
+RhythmStyle: ${m.rhythmStyle || ''}
+Level: ${m.level || ''}
+MoveFamily: ${m.moveFamily || ''}
+Instructor: ${m.instructor || ''}
+Class: ${m.class_ || ''}
+VideoSource: ${m.videoSource || ''}
+MemoryPhrase: ${m.memoryPhrase || ''}
+PracticeStatus: ${m.practiceStatus || ''}
+MOC: ${mocLink}
+tags:
+${tags.map(t => `  - ${t}`).join('\n')}
+---
+
+# Move: ${safeName}
+
+> [!note] Quick Review
+> **Name:** ${safeName}
+> **Counts:** ${countsLabel}
+> **Entry:** ${m.entry || ''}
+> **Action:** ${m.action || ''}
+> **Exit:** ${m.exit || ''}
+> **Cue:** ${m.cue || ''}
+> **Memory Phrase:** ${m.memoryPhrase || ''}
+> **Mistake:** ${m.mistake || ''}
+
+`;
+
+  const steps = style === 'salsa' ? SALSA_STEPS : BACHATA_STEPS;
+  (m._rhythmSets || []).forEach((set, setIdx) => {
+    md += `> [!example]- Rhythm Set ${setIdx + 1}\n`;
+    steps.forEach(s => {
+      const step = set[s];
+      if (!step) return;
+      md += `> **${s}** Step: ${step.note || ''}\n`;
+      if (step.snapshots && step.snapshots.length) {
+        step.snapshots.forEach((_, snapIdx) => {
+          const imgName = `${safeName.replace(/\s+/g, '_')}_set${setIdx+1}_step${s}_${snapIdx+1}.jpg`;
+          md += `> ![[${imgName}]]\n`;
+        });
+      }
+      md += `>\n`;
+    });
+    md += '\n';
+  });
+
+  md += `> [!tip] Structure
+> **Lead Cue:** ${m.leadCue || ''}
+> **Follow Response:** ${m.followCue || ''}
+> **Hand Positions:** ${m.hands || ''}
+> **Body Direction:** ${m.bodyDir || ''}
+> **Footwork Note:** ${m.footwork || ''}
+> **Timing Note:** ${m.timing || ''}
+
+> [!example] Connections
+> **Related Moves:**
+${linkList(m.related).split('\n').map(l => '> ' + l).join('\n')}
+>
+> **Preceding Moves:**
+${linkList(m.preceding).split('\n').map(l => '> ' + l).join('\n')}
+>
+> **Following Moves:**
+${linkList(m.following).split('\n').map(l => '> ' + l).join('\n')}
+
+> [!todo] Practice Notes
+> **What felt good:** ${m.good || ''}
+> **What felt unclear:** ${m.unclear || ''}
+> **What to drill next:** ${m.drill || ''}
+> **Social test goal:** ${m.social || ''}
+`;
+  return md;
+}
+
+function exportObsidianMd() {
+  gatherFormIntoCurrent();
+  const payload = { ...state.current.metadata, moveName: state.current.name, style: state.current.style, _rhythmSets: state.current.rhythmSets };
+  const md = generateMarkdown(payload, true);
+  downloadFile(`${(state.current.name || 'Untitled_Move').replace(/\s+/g, '_')}.md`, md, 'text/markdown');
+  toast('Markdown exported');
+}
+
+async function exportObsidianZip() {
+  gatherFormIntoCurrent();
+  const safeName = (state.current.name || 'Untitled_Move').replace(/\s+/g, '_');
+  const payload = { ...state.current.metadata, moveName: state.current.name, style: state.current.style, _rhythmSets: state.current.rhythmSets };
+  const md = generateMarkdown(payload, true);
+  const zip = new JSZip();
+  zip.file(`${safeName}.md`, md);
+  const imgFolder = zip.folder('attachments');
+  state.current.rhythmSets.forEach((set, setIdx) => {
+    Object.keys(set).forEach(s => {
+      const step = set[s];
+      (step.snapshots || []).forEach((snap, snapIdx) => {
+        const imgName = `${safeName}_set${setIdx+1}_step${s}_${snapIdx+1}.jpg`;
+        const base64 = snap.dataUrl.split(',')[1];
+        imgFolder.file(imgName, base64, { base64: true });
+      });
+    });
+  });
+  const blob = await zip.generateAsync({ type: 'blob' });
+  downloadBlob(blob, `${safeName}_obsidian.zip`);
+  toast('Obsidian ZIP exported');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DATABASE BACKUP / RESTORE
+// ═══════════════════════════════════════════════════════════════════
+async function exportDatabaseBackup() {
+  toast('Preparing backup…');
+  const moves = await dbAll('moves');
+  const choreos = await dbAll('choreographies');
+  const videos = await dbAll('videos');
+  const barTemplates = await dbAll('barTemplates').catch(() => []);
+  // Convert video blobs to base64 for JSON portability
+  const serialisedVideos = await Promise.all(videos.map(async v => ({
+    ...v,
+    blob: await blobToBase64(v.blob),
+    _blobType: v.blob.type || v.type || 'video/mp4',
+  })));
+  const backup = {
+    version: 3,
+    kind: 'dance-studio-pro-backup',
+    exportedAt: Date.now(),
+    moves, choreographies: choreos, videos: serialisedVideos, barTemplates,
+  };
+  const json = JSON.stringify(backup);
+  const sizeMb = (json.length / 1024 / 1024).toFixed(1);
+  if (json.length > 200 * 1024 * 1024) {
+    toast('Backup is very large; browser may be slow', true);
+  }
+  downloadFile(`dance-studio-backup_${new Date().toISOString().slice(0,10)}.json`, json, 'application/json');
+  toast(`Backup exported (${sizeMb} MB)`);
+}
+
+async function importDatabaseBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!confirm('Restoring will MERGE with your current library. Items with the same ID will be overwritten. Continue?')) {
+    e.target.value = '';
+    return;
+  }
+  try {
+    const txt = await file.text();
+    const backup = JSON.parse(txt);
+    if (backup.kind !== 'dance-studio-pro-backup' && !backup.moves) {
+      toast('Not a valid backup file', true);
+      return;
+    }
+    for (const m of backup.moves || []) await dbPut('moves', m);
+    for (const c of backup.choreographies || []) await dbPut('choreographies', c);
+    for (const t of backup.barTemplates || []) await dbPut('barTemplates', t);
+    for (const v of backup.videos || []) {
+      const blob = await base64ToBlob(v.blob, v._blobType || v.type || 'video/mp4');
+      const rec = { ...v, blob };
+      delete rec._blobType;
+      await dbPut('videos', rec);
+    }
+    state.videoCache.clear();
+    await renderLibrary();
+    refreshExistingVideoPicker();
+    await updateQuota();
+    toast('Backup restored');
+  } catch (err) {
+    console.error(err);
+    toast('Restore failed: ' + err.message, true);
+  }
+  e.target.value = '';
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function base64ToBlob(b64, type) {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CHOREOGRAPHY
+// ═══════════════════════════════════════════════════════════════════
+async function renderPalette() {
+  await refreshMovesList();
+  await refreshBarTemplatesList();
+  const q = (document.getElementById('palSearch').value || '').toLowerCase();
+  const filt = document.getElementById('palFilter').value;
+  const styleFilt = (document.getElementById('palStyle')?.value) || 'choreo';
+  const activeStyle = state.currentChoreo.style;
+  const styleOf = (it) => it.style;
+  const matchesStyle = (it) => {
+    if (styleFilt === 'all') return true;
+    if (styleFilt === 'salsa' || styleFilt === 'bachata') return styleOf(it) === styleFilt;
+    return styleOf(it) === activeStyle; // 'choreo' default
+  };
+  const matchesQuery = (hayParts) => {
+    if (!q) return true;
+    return hayParts.filter(Boolean).join(' ').toLowerCase().includes(q);
+  };
+
+  let moves = state.movesList.slice().filter(m => {
+    if (!matchesStyle(m)) return false;
+    if (filt === 'template' && !m.isTemplate) return false;
+    if (filt === 'custom' && m.isTemplate) return false;
+    if (filt === 'bartpl') return false;
+    return matchesQuery([m.name, m.metadata?.moveFamily, m.metadata?.memoryPhrase]);
+  });
+  moves.sort((a,b) => (b.isTemplate?1:0) - (a.isTemplate?1:0) || (a.name||'').localeCompare(b.name||''));
+
+  let bartpls = (state.barTemplatesList || []).slice().filter(t => {
+    if (!matchesStyle(t)) return false;
+    if (filt === 'template' || filt === 'custom') return false;
+    return matchesQuery([t.name]);
+  });
+  bartpls.sort((a,b) => (a.name||'').localeCompare(b.name||''));
+
+  const container = document.getElementById('paletteCards');
+  const moveById = new Map(state.movesList.map(m => [m.id, m]));
+
+  if (!moves.length && !bartpls.length) {
+    const label = styleFilt === 'all' ? 'any style' : (styleFilt === 'choreo' ? activeStyle : styleFilt);
+    container.innerHTML = `<div class="empty-state-block">No moves for ${label}. Capture some or change the filter.</div>`;
+    return;
+  }
+
+  const bartplHtml = bartpls.map(t => {
+    const m = moveById.get(t.moveId);
+    const thumb = m ? findMoveThumbnail(m) : null;
+    return `<div class="palette-card bartpl" draggable="true" data-tpl-id="${t.id}">
+      <div class="thumb">${thumb ? `<img src="${thumb}">` : `<span class="placeholder">⭐</span>`}</div>
+      <div class="info">
+        <h5>${escapeHtml(t.name || '(unnamed)')} ⭐</h5>
+        <div class="tag ${t.style}">bar template${m ? ` · ${escapeHtml(m.name || '')} set ${(t.setIdx || 0) + 1}` : ''}</div>
+      </div>
+      <button class="bar-icon-btn" onclick="event.stopPropagation();deleteBarTemplate('${t.id}')" title="Delete template">×</button>
+    </div>`;
+  }).join('');
+
+  const movesHtml = moves.map(m => {
+    const thumb = findMoveThumbnail(m);
+    const setCount = getMoveSetCount(m);
+    return `<div class="palette-card" draggable="true" data-move-id="${m.id}">
+      <div class="thumb">${thumb ? `<img src="${thumb}">` : `<span class="placeholder">${m.style==='salsa'?'💃':'🕺'}</span>`}</div>
+      <div class="info">
+        <h5>${escapeHtml(m.name || '(unnamed)')}${m.isTemplate?' ⭐':''}</h5>
+        <div class="tag ${m.style}">${m.metadata?.moveFamily || m.style}${setCount > 1 ? ` · ${setCount} sets` : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  container.innerHTML = bartplHtml + movesHtml;
+
+  container.querySelectorAll('.palette-card').forEach(el => {
+    el.addEventListener('dragstart', onPaletteCardDragStart);
+    el.addEventListener('dragend', onPaletteCardDragEnd);
+  });
+}
+
+function onPaletteCardDragStart(e) {
+  const moveId = e.currentTarget.dataset.moveId;
+  const tplId = e.currentTarget.dataset.tplId;
+  if (tplId) dragPayload = { kind: 'template', id: tplId };
+  else dragPayload = { kind: 'move', id: moveId };
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'copy';
+  try { e.dataTransfer.setData('text/plain', `${dragPayload.kind}:${dragPayload.id}`); } catch (_) {}
+}
+function onPaletteCardDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  dragPayload = null;
+  document.querySelectorAll('.bar-slot.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+function setChoreoStyle(style) {
+  if (state.currentChoreo.style === style) return;
+  const hasMoves = state.currentChoreo.bars.some(Boolean);
+  if (hasMoves && !confirm('Switching style will clear assigned bars. Continue?')) return;
+  state.currentChoreo.style = style;
+  if (hasMoves) state.currentChoreo.bars = state.currentChoreo.bars.map(() => null);
+  state.currentChoreo.bpm = style === 'salsa' ? 180 : 130;
+  document.getElementById('choreoBpm').value = state.currentChoreo.bpm;
+  document.getElementById('cBtnSalsa').className = style === 'salsa' ? 'active-salsa' : '';
+  document.getElementById('cBtnBachata').className = style === 'bachata' ? 'active-bachata' : '';
+  markChoreoUnsaved();
+  renderBarStrip();
+  renderPalette();
+}
+
+function markChoreoUnsaved() { state.choreoUnsaved = true; }
+
+function addBar() {
+  state.currentChoreo.bars.push(null);
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+function removeBar() {
+  if (state.currentChoreo.bars.length <= 1) return;
+  state.currentChoreo.bars.pop();
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+function clearChoreoBars() {
+  if (!confirm('Clear all bars (keeps name/BPM)?')) return;
+  state.currentChoreo.bars = state.currentChoreo.bars.map(() => null);
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+function newChoreo() {
+  if (state.choreoUnsaved && !confirm('Discard unsaved choreography?')) return;
+  state.currentChoreo = emptyChoreo();
+  state.choreoUnsaved = false;
+  document.getElementById('choreoName').value = '';
+  document.getElementById('choreoBpm').value = 180;
+  document.getElementById('cBtnSalsa').className = 'active-salsa';
+  document.getElementById('cBtnBachata').className = '';
+  renderBarStrip();
+  renderPalette();
+}
+
+function normalizeBar(b) {
+  if (!b) return null;
+  if (typeof b === 'string') return { moveId: b, setIdx: 0, name: '' };
+  return { moveId: b.moveId, setIdx: b.setIdx || 0, name: b.name || '' };
+}
+
+function getMoveSetCount(move) {
+  return (move && Array.isArray(move.rhythmSets)) ? move.rhythmSets.length : 0;
+}
+
+function computeSetTimeWindow(move, setIdx) {
+  const set = move?.rhythmSets?.[setIdx];
+  if (!set) return computeMoveTimeWindow(move);
+  let min = Infinity, max = -Infinity;
+  for (const key of Object.keys(set)) {
+    for (const snap of (set[key].snapshots || [])) {
+      if (typeof snap.time === 'number') {
+        if (snap.time < min) min = snap.time;
+        if (snap.time > max) max = snap.time;
+      }
+    }
+  }
+  if (!isFinite(min)) return computeMoveTimeWindow(move);
+  if (max - min < 0.3) max = min + 1.0;
+  return { start: Math.max(0, min - 0.15), end: max + 0.25 };
+}
+
+async function renderBarStrip() {
+  const strip = document.getElementById('barStrip');
+  const isSalsa = state.currentChoreo.style === 'salsa';
+  const countsRow = [1,2,3,4,5,6,7,8].map(c => {
+    const active = isSalsa ? [1,2,3,5,6,7].includes(c) : true;
+    return `<span class="count ${active ? 'on' : 'pause'}">${active ? c : '·'}</span>`;
+  }).join('');
+
+  const byId = new Map(state.movesList.map(m => [m.id, m]));
+  strip.innerHTML = state.currentChoreo.bars.map((rawBar, i) => {
+    const bar = normalizeBar(rawBar);
+    const m = bar ? byId.get(bar.moveId) : null;
+    const thumb = m ? findMoveThumbnail(m) : null;
+    const setCount = getMoveSetCount(m);
+    const setLabel = m && setCount > 1 ? `set ${bar.setIdx + 1}/${setCount}` : '';
+    return `<div class="bar-slot ${m ? 'filled' : ''}" data-bar="${i}">
+      <div class="bar-slot-header">
+        <span>Bar <span class="bar-num">${i + 1}</span>${setLabel ? ` · <span class="set-tag">${setLabel}</span>` : ''}</span>
+        <span class="bar-slot-actions">
+          ${m ? `<button class="bar-icon-btn" onclick="saveBarAsTemplate(${i})" title="Save bar as template">⭐</button>` : ''}
+          ${m ? `<button class="bar-icon-btn" onclick="clearBar(${i})" title="Remove move">×</button>` : ''}
+        </span>
+      </div>
+      ${m ? `<input type="text" class="bar-name-input" placeholder="bar name…" value="${escapeHtml(bar.name || '')}" oninput="setBarName(${i}, this.value)" />` : ''}
+      <div class="bar-slot-counts">${countsRow}</div>
+      ${m ? `<div class="move-chip" ${setCount > 1 ? `onclick="cycleBarSet(${i})" title="Click to cycle through sets"` : ''}>
+        <div class="thumb">${thumb ? `<img src="${thumb}">` : `<span class="placeholder">${m.style==='salsa'?'💃':'🕺'}</span>`}</div>
+        <div class="name">${escapeHtml(m.name || '(unnamed)')}</div>
+      </div>` : `<div class="bar-slot-empty">drop a move here</div>`}
+    </div>`;
+  }).join('');
+
+  strip.querySelectorAll('.bar-slot').forEach(slot => {
+    slot.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      slot.classList.add('drag-over');
+    });
+    slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault();
+      slot.classList.remove('drag-over');
+      const idx = parseInt(slot.dataset.bar);
+      handleBarDrop(idx, e);
+    });
+  });
+}
+
+function setBarName(idx, name) {
+  const bar = normalizeBar(state.currentChoreo.bars[idx]);
+  if (!bar) return;
+  bar.name = name;
+  state.currentChoreo.bars[idx] = bar;
+  markChoreoUnsaved();
+}
+
+function cycleBarSet(idx) {
+  const bar = normalizeBar(state.currentChoreo.bars[idx]);
+  if (!bar) return;
+  const move = state.movesList.find(m => m.id === bar.moveId);
+  const n = getMoveSetCount(move);
+  if (n < 2) return;
+  bar.setIdx = (bar.setIdx + 1) % n;
+  state.currentChoreo.bars[idx] = bar;
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+
+function handleBarDrop(idx, e) {
+  const payload = dragPayload || tryParseTextPayload(e.dataTransfer.getData('text/plain'));
+  if (!payload) return;
+  if (payload.kind === 'template') {
+    const tpl = state.barTemplatesList.find(t => t.id === payload.id);
+    if (!tpl) { toast('Template missing', true); return; }
+    state.currentChoreo.bars[idx] = { moveId: tpl.moveId, setIdx: tpl.setIdx || 0, name: tpl.name || '' };
+    markChoreoUnsaved();
+    renderBarStrip();
+    return;
+  }
+  // move drop
+  const move = state.movesList.find(m => m.id === payload.id);
+  if (!move) { toast('Move missing', true); return; }
+  const n = getMoveSetCount(move);
+  if (n <= 1) {
+    state.currentChoreo.bars[idx] = { moveId: move.id, setIdx: 0, name: '' };
+    markChoreoUnsaved();
+    renderBarStrip();
+  } else {
+    openSetChooser(idx, move);
+  }
+}
+
+function tryParseTextPayload(s) {
+  if (!s) return null;
+  const i = s.indexOf(':');
+  if (i < 0) return { kind: 'move', id: s };
+  return { kind: s.slice(0, i), id: s.slice(i + 1) };
+}
+
+function autoFillSetsFromBar(startIdx, move) {
+  const n = getMoveSetCount(move);
+  while (state.currentChoreo.bars.length < startIdx + n) {
+    state.currentChoreo.bars.push(null);
+  }
+  for (let i = 0; i < n; i++) {
+    state.currentChoreo.bars[startIdx + i] = { moveId: move.id, setIdx: i, name: '' };
+  }
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+
+function openSetChooser(barIdx, move) {
+  const n = getMoveSetCount(move);
+  document.getElementById('setChooserTitle').textContent = `${move.name || '(unnamed)'} — ${n} sets`;
+  const body = document.getElementById('setChooserBody');
+  const setBtns = [];
+  for (let i = 0; i < n; i++) {
+    const set = move.rhythmSets[i];
+    const snapCount = Object.values(set).reduce((a, st) => a + ((st && st.snapshots) ? st.snapshots.length : 0), 0);
+    setBtns.push(`<button class="btn-secondary" data-set="${i}" style="text-align:left">Set ${i + 1} <span style="float:right;color:var(--text-muted);font-size:11px">${snapCount} snap${snapCount===1?'':'s'}</span></button>`);
+  }
+  body.innerHTML = `
+    <button class="btn-primary" data-set="all" style="text-align:left">All ${n} sets → fill bars from #${barIdx + 1} (creates bars if needed)</button>
+    ${setBtns.join('')}
+  `;
+  body.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => {
+      const v = b.dataset.set;
+      if (v === 'all') autoFillSetsFromBar(barIdx, move);
+      else {
+        state.currentChoreo.bars[barIdx] = { moveId: move.id, setIdx: parseInt(v), name: '' };
+        markChoreoUnsaved();
+        renderBarStrip();
+      }
+      hideSetChooser();
+    });
+  });
+  document.getElementById('setChooserOverlay').classList.add('show');
+}
+
+function hideSetChooser() {
+  document.getElementById('setChooserOverlay').classList.remove('show');
+}
+
+function clearBar(idx) {
+  state.currentChoreo.bars[idx] = null;
+  markChoreoUnsaved();
+  renderBarStrip();
+}
+
+async function saveBarAsTemplate(idx) {
+  const bar = normalizeBar(state.currentChoreo.bars[idx]);
+  if (!bar) return;
+  const move = state.movesList.find(m => m.id === bar.moveId);
+  if (!move) { toast('Move missing', true); return; }
+  const defaultName = bar.name || `${move.name || 'Bar'} · set ${bar.setIdx + 1}`;
+  const name = prompt('Name this bar template:', defaultName);
+  if (!name) return;
+  const tpl = {
+    id: uid('bartpl'),
+    name,
+    moveId: bar.moveId,
+    setIdx: bar.setIdx,
+    style: move.style,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  await dbPut('barTemplates', tpl);
+  await refreshBarTemplatesList();
+  renderPalette();
+  toast(`Saved bar template "${name}"`);
+}
+
+async function deleteBarTemplate(id) {
+  if (!confirm('Delete this bar template?')) return;
+  await dbDel('barTemplates', id);
+  await refreshBarTemplatesList();
+  renderPalette();
+}
+
+async function refreshBarTemplatesList() {
+  state.barTemplatesList = await dbAll('barTemplates').catch(() => []);
+}
+
+async function saveCurrentChoreo() {
+  state.currentChoreo.name = document.getElementById('choreoName').value.trim();
+  state.currentChoreo.bpm = Math.max(40, Math.min(260, parseInt(document.getElementById('choreoBpm').value) || 180));
+  state.currentChoreo.updatedAt = Date.now();
+  if (!state.currentChoreo.name) {
+    const n = prompt('Name this choreography:');
+    if (!n) return;
+    state.currentChoreo.name = n;
+    document.getElementById('choreoName').value = n;
+  }
+  await dbPut('choreographies', state.currentChoreo);
+  state.choreoUnsaved = false;
+  await updateQuota();
+  toast(`Saved "${state.currentChoreo.name}"`);
+}
+
+async function openChoreoList() {
+  state.choreosList = await dbAll('choreographies');
+  const body = document.getElementById('choreoListBody');
+  if (!state.choreosList.length) {
+    body.innerHTML = '<div class="empty-state-block">No saved choreographies yet.</div>';
+  } else {
+    state.choreosList.sort((a,b) => (b.updatedAt||0)-(a.updatedAt||0));
+    body.innerHTML = state.choreosList.map(c => `
+      <div class="choreo-item">
+        <div class="info">
+          <h5>${escapeHtml(c.name || '(unnamed)')}</h5>
+          <div class="meta">${c.style} · ${c.bpm} BPM · ${c.bars.length} bars · ${formatDate(c.updatedAt)}</div>
+        </div>
+        <button class="btn-primary btn-sm" onclick="loadChoreo('${c.id}')">Open</button>
+        <button class="btn-ghost btn-sm" onclick="deleteChoreo('${c.id}')" style="color:var(--danger)">🗑</button>
+      </div>
+    `).join('');
+  }
+  document.getElementById('choreoListOverlay').classList.add('show');
+}
+function hideChoreoList() { document.getElementById('choreoListOverlay').classList.remove('show'); }
+
+async function loadChoreo(id) {
+  if (state.choreoUnsaved && !confirm('Discard unsaved choreography?')) return;
+  const c = await dbGet('choreographies', id);
+  if (!c) return;
+  state.currentChoreo = c;
+  state.choreoUnsaved = false;
+  document.getElementById('choreoName').value = c.name || '';
+  document.getElementById('choreoBpm').value = c.bpm || 180;
+  document.getElementById('cBtnSalsa').className = c.style === 'salsa' ? 'active-salsa' : '';
+  document.getElementById('cBtnBachata').className = c.style === 'bachata' ? 'active-bachata' : '';
+  hideChoreoList();
+  await refreshMovesList();
+  renderBarStrip();
+  renderPalette();
+  toast('Choreography loaded');
+}
+
+async function deleteChoreo(id) {
+  const c = await dbGet('choreographies', id);
+  if (!c) return;
+  if (!confirm(`Delete "${c.name || 'this choreography'}"?`)) return;
+  await dbDel('choreographies', id);
+  await openChoreoList();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CHOREOGRAPHY PLAYBACK
+// ═══════════════════════════════════════════════════════════════════
+let clickCtx = null;
+function playClick(accent = false) {
+  if (!clickCtx) clickCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = clickCtx.createOscillator();
+  const gain = clickCtx.createGain();
+  osc.frequency.value = accent ? 1400 : 900;
+  gain.gain.value = accent ? 0.22 : 0.14;
+  gain.gain.exponentialRampToValueAtTime(0.001, clickCtx.currentTime + 0.08);
+  osc.connect(gain); gain.connect(clickCtx.destination);
+  osc.start(); osc.stop(clickCtx.currentTime + 0.09);
+}
+
+async function playChoreo() {
+  if (state.choreoPlaying) return;
+  const bpm = Math.max(40, Math.min(260, parseInt(document.getElementById('choreoBpm').value) || 180));
+  state.currentChoreo.bpm = bpm;
+  const beatMs = 60000 / bpm;
+  const barMs = beatMs * 8;
+  state.choreoPlaying = true;
+  state.choreoStopFlag = false;
+  document.getElementById('playChoreoBtn').textContent = '⏸ Playing';
+  const loop = document.getElementById('choreoLoop').checked;
+  const metronome = document.getElementById('choreoClick').checked;
+  const video = document.getElementById('choreoVideo');
+  video.muted = false;
+  document.getElementById('choreoAudioState').textContent = 'unmuted';
+  document.getElementById('choreoBarTotal').textContent = state.currentChoreo.bars.length;
+
+  const byId = new Map(state.movesList.map(m => [m.id, m]));
+
+  do {
+    for (let i = 0; i < state.currentChoreo.bars.length; i++) {
+      if (state.choreoStopFlag) break;
+      state.choreoBarIdx = i;
+      document.getElementById('choreoBarIdx').textContent = i + 1;
+
+      // Highlight playing bar
+      document.querySelectorAll('.bar-slot').forEach(el => el.classList.remove('playing'));
+      const slotEl = document.querySelector(`.bar-slot[data-bar="${i}"]`);
+      if (slotEl) slotEl.classList.add('playing');
+
+      const bar = normalizeBar(state.currentChoreo.bars[i]);
+      const move = bar ? byId.get(bar.moveId) : null;
+      const setCount = getMoveSetCount(move);
+      const labelParts = [];
+      if (bar?.name) labelParts.push(bar.name);
+      if (move) labelParts.push(move.name || '(unnamed)');
+      if (move && setCount > 1) labelParts.push(`set ${bar.setIdx + 1}/${setCount}`);
+      const nowLabel = labelParts.join(' · ') || '— empty bar —';
+
+      // Kick off video playback for this move (if any)
+      if (move && move.videoId) {
+        const url = await getVideoObjectUrl(move.videoId);
+        if (url) {
+          document.getElementById('choreoNowPlaying').textContent = nowLabel;
+          const { start, end } = computeSetTimeWindow(move, bar.setIdx);
+          video.src = url;
+          video.currentTime = start;
+          const clipDur = Math.max(0.1, end - start);
+          const rate = Math.max(0.5, Math.min(2.0, clipDur / (barMs / 1000)));
+          video.playbackRate = rate;
+          try { await video.play(); } catch (err) {
+            document.getElementById('choreoAudioState').textContent = 'click anywhere to enable sound';
+          }
+        }
+      } else {
+        document.getElementById('choreoNowPlaying').textContent = nowLabel;
+        try { video.pause(); } catch(_) {}
+      }
+
+      // Metronome ticks for this bar
+      if (metronome) {
+        for (let b = 0; b < 8; b++) {
+          setTimeout(() => {
+            if (!state.choreoPlaying) return;
+            // Skip 4 and 8 for salsa
+            if (state.currentChoreo.style === 'salsa' && (b === 3 || b === 7)) return;
+            playClick(b === 0);
+          }, b * beatMs);
+        }
+      }
+
+      await sleep(barMs);
+      try { video.pause(); } catch(_) {}
+    }
+  } while (loop && !state.choreoStopFlag);
+
+  document.querySelectorAll('.bar-slot').forEach(el => el.classList.remove('playing'));
+  state.choreoPlaying = false;
+  state.choreoStopFlag = false;
+  document.getElementById('playChoreoBtn').textContent = '▶ Play';
+  document.getElementById('choreoNowPlaying').textContent = '—';
+}
+
+function stopChoreo() {
+  state.choreoStopFlag = true;
+  state.choreoPlaying = false;
+  try { document.getElementById('choreoVideo').pause(); } catch(_) {}
+  document.getElementById('playChoreoBtn').textContent = '▶ Play';
+}
+
+function computeMoveTimeWindow(move) {
+  let min = Infinity, max = -Infinity;
+  for (const set of move.rhythmSets) {
+    for (const key of Object.keys(set)) {
+      for (const snap of (set[key].snapshots || [])) {
+        if (typeof snap.time === 'number') {
+          if (snap.time < min) min = snap.time;
+          if (snap.time > max) max = snap.time;
+        }
+      }
+    }
+  }
+  if (!isFinite(min)) return { start: 0, end: 2 };
+  if (max - min < 0.3) max = min + 1.0; // minimum playable window
+  return { start: Math.max(0, min - 0.15), end: max + 0.25 };
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ═══════════════════════════════════════════════════════════════════
+// VIDEO TIMELINE (capture)
+// ═══════════════════════════════════════════════════════════════════
+videoEl().addEventListener('play', () => {
+  document.getElementById('playBtn').textContent = '⏸';
+  if (!_fpsDetected) detectVideoFps();
+});
+videoEl().addEventListener('pause', () => document.getElementById('playBtn').textContent = '▶');
+videoEl().addEventListener('timeupdate', () => {
+  const v = videoEl();
+  if (v.duration) timelineEl().value = (v.currentTime / v.duration) * 1000;
+  updateTimeDisplay();
+});
+timelineEl().addEventListener('input', () => {
+  const v = videoEl();
+  if (v.duration) v.currentTime = (timelineEl().value / 1000) * v.duration;
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// CAPTURE SPLITTER (resize left/right panels)
+// ═══════════════════════════════════════════════════════════════════
+(() => {
+  const splitter = document.getElementById('captureSplitter');
+  if (!splitter) return;
+  const body = document.querySelector('.capture-body');
+  const MIN_PCT = 25, MAX_PCT = 80;
+  const saved = parseFloat(localStorage.getItem('dsPro.captureLeftPct'));
+  if (isFinite(saved) && saved >= MIN_PCT && saved <= MAX_PCT) {
+    body.style.setProperty('--capture-left', saved + '%');
+  }
+  let dragging = false;
+  splitter.addEventListener('mousedown', e => {
+    dragging = true;
+    splitter.classList.add('dragging');
+    document.body.classList.add('col-resizing');
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = body.getBoundingClientRect();
+    let pct = ((e.clientX - rect.left) / rect.width) * 100;
+    pct = Math.max(MIN_PCT, Math.min(MAX_PCT, pct));
+    body.style.setProperty('--capture-left', pct + '%');
+  });
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    splitter.classList.remove('dragging');
+    document.body.classList.remove('col-resizing');
+    const cur = body.style.getPropertyValue('--capture-left');
+    if (cur) localStorage.setItem('dsPro.captureLeftPct', parseFloat(cur));
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+  // Ctrl+number → tab switch
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === '1') { e.preventDefault(); switchTab('library'); return; }
+    if (e.key === '2') { e.preventDefault(); switchTab('capture'); return; }
+    if (e.key === '3') { e.preventDefault(); switchTab('choreo'); return; }
+    if (e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      if (state.currentTab === 'capture') saveCurrentMove();
+      else if (state.currentTab === 'choreo') saveCurrentChoreo();
+      return;
+    }
+  }
+
+  if (state.currentTab === 'capture') {
+    const steps = getSteps();
+    switch (e.key) {
+      case ' ': e.preventDefault(); togglePlay(); break;
+      case 'Tab': e.preventDefault(); cycleSelectedStep(e.shiftKey ? -1 : 1); break;
+      case 'ArrowLeft': e.preventDefault(); skipFrames(e.shiftKey ? -10 : -1); break;
+      case 'ArrowRight': e.preventDefault(); skipFrames(e.shiftKey ? 10 : 1); break;
+      case 'a': case 'A': if (e.ctrlKey || e.metaKey) break; e.preventDefault(); skipFrames(-1); break;
+      case 's': case 'S': if (e.ctrlKey || e.metaKey) break; e.preventDefault(); skipFrames(1); break;
+      case ',': e.preventDefault(); fineStep(-1); break;
+      case '.': e.preventDefault(); fineStep(1); break;
+      case 'm': case 'M': e.preventDefault(); toggleMute(); break;
+      case 'c': case 'C': captureFrame(); break;
+      case '[': if (state.currentSet > 0) selectSet(state.currentSet - 1); break;
+      case ']': if (state.currentSet < state.current.rhythmSets.length - 1) selectSet(state.currentSet + 1); break;
+      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); break;
+      default: {
+        const num = parseInt(e.key);
+        if (num >= 1 && num <= 8 && steps.includes(num)) selectStep(num);
+      }
+    }
+  } else if (state.currentTab === 'choreo') {
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (state.choreoPlaying) stopChoreo(); else playChoreo();
+    } else if (e.key === 'Escape') {
+      stopChoreo(); hideShortcuts(); hideChoreoList(); hideSetChooser();
+    }
+  } else if (e.key === 'Escape') {
+    hideShortcuts(); hideChoreoList(); hideSetChooser();
+  }
+});
+
+function showShortcuts() { document.getElementById('shortcutsOverlay').classList.add('show'); }
+function hideShortcuts() { document.getElementById('shortcutsOverlay').classList.remove('show'); }
+
+// ═══════════════════════════════════════════════════════════════════
+// TOAST + UTILITIES
+// ═══════════════════════════════════════════════════════════════════
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.toggle('error', !!isError);
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  downloadBlob(blob, filename);
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function formatDate(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  if (sameDay) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════
+(async function init() {
+  try {
+    await openDB();
+    await refreshMovesList();
+    await refreshVideosList();
+    state.current = emptyMove('salsa');
+    document.getElementById('meta_date').valueAsDate = new Date();
+    populateCaptureUI();
+    await renderLibrary();
+    refreshExistingVideoPicker();
+    renderBarStrip();
+    await updateQuota();
+  } catch (err) {
+    console.error('Init failed', err);
+    toast('Failed to initialize storage: ' + err.message, true);
+  }
+})();
+
+// Warn before closing with unsaved
+window.addEventListener('beforeunload', (e) => {
+  if (state.unsaved || state.choreoUnsaved) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>

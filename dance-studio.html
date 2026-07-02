@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dance Step Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #232323;
+  --surface3: #2c2c2c;
+  --border: #333;
+  --border-light: #444;
+  --text: #e8e4df;
+  --text-dim: #8a8580;
+  --text-muted: #5a5550;
+  --accent: #e8a849;
+  --accent-dim: #c4893a;
+  --accent-glow: rgba(232,168,73,0.15);
+  --salsa: #e85c49;
+  --bachata: #6b8ce8;
+  --success: #5cb87a;
+  --danger: #e85c49;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─── HEADER ─── */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-brand svg { width: 28px; height: 28px; color: var(--accent); }
+.app-brand h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+.app-brand span { color: var(--accent); }
+.header-actions { display: flex; gap: 8px; }
+
+/* ─── BUTTONS ─── */
+button {
+  font-family: 'DM Sans', sans-serif;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #111;
+  padding: 8px 16px;
+}
+.btn-primary:hover { background: #f0b85a; }
+.btn-secondary {
+  background: var(--surface2);
+  color: var(--text);
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--surface3); border-color: var(--border-light); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-dim);
+  padding: 6px 10px;
+}
+.btn-ghost:hover { color: var(--text); background: var(--surface2); }
+.btn-icon {
+  background: var(--surface2);
+  color: var(--text-dim);
+  padding: 8px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+.btn-icon:hover { color: var(--text); border-color: var(--border-light); }
+.btn-danger { background: var(--danger); color: white; padding: 8px 16px; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* ─── LAYOUT ─── */
+.app-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  height: calc(100vh - 61px);
+}
+.panel {
+  padding: 20px;
+  overflow-y: auto;
+}
+.panel-left {
+  border-right: 1px solid var(--border);
+}
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  color: var(--text-dim);
+  text-align: center;
+}
+.empty-state svg { width: 48px; height: 48px; color: var(--text-muted); }
+.empty-state h3 { font-weight: 500; color: var(--text); }
+.empty-state p { font-size: 14px; max-width: 320px; line-height: 1.5; }
+
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-lg);
+  padding: 48px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+
+/* ─── VIDEO PLAYER ─── */
+.video-container {
+  background: #000;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+}
+.video-container video {
+  width: 100%;
+  display: block;
+  max-height: 50vh;
+  object-fit: contain;
+  background: #000;
+}
+.video-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.video-timeline {
+  width: 100%;
+  height: 6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--surface3);
+  border-radius: 3px;
+  outline: none;
+  cursor: pointer;
+}
+.video-timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: grab;
+}
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.time-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-dim);
+  min-width: 120px;
+}
+.speed-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface3);
+  color: var(--text-dim);
+}
+
+/* ─── MOVE CONFIG ─── */
+.config-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.style-toggle {
+  display: flex;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.style-toggle button {
+  padding: 6px 16px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-size: 13px;
+  border-radius: 0;
+}
+.style-toggle button.active-salsa {
+  background: var(--salsa);
+  color: white;
+}
+.style-toggle button.active-bachata {
+  background: var(--bachata);
+  color: white;
+}
+.move-name-input {
+  flex: 1;
+  min-width: 180px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+}
+.move-name-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ─── RHYTHM SETS ─── */
+.rhythm-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.rhythm-tab {
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  border-bottom: 2px solid transparent;
+}
+.rhythm-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--accent-glow);
+}
+.rhythm-tab .tab-badge {
+  font-size: 10px;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  background: var(--surface3);
+}
+
+/* ─── STEP GRID ─── */
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all 0.15s;
+}
+.step-card:hover { border-color: var(--border-light); }
+.step-card.has-snapshot { border-color: var(--accent-dim); }
+.step-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+.step-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.step-pause {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.step-thumb {
+  aspect-ratio: 4/3;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.step-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.step-thumb .capture-hint {
+  color: var(--text-muted);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.step-thumb .capture-hint svg { width: 20px; height: 20px; }
+.step-thumb .snapshot-count {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0,0,0,0.7);
+  color: var(--text);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.step-thumb .nav-arrows {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.step-thumb:hover .nav-arrows { opacity: 1; }
+.nav-arrows button {
+  width: 22px;
+  height: 22px;
+  background: rgba(0,0,0,0.7);
+  color: white;
+  border-radius: 50%;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-actions {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.step-actions button { flex: 1; font-size: 11px; padding: 4px; }
+.step-note {
+  border-top: 1px solid var(--border);
+  padding: 6px 8px;
+}
+.step-note textarea {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 11px;
+  resize: none;
+  outline: none;
+  min-height: 36px;
+}
+.step-note textarea::placeholder { color: var(--text-muted); }
+
+/* ─── METADATA SECTIONS ─── */
+.metadata-section {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.meta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--surface);
+  cursor: pointer;
+  user-select: none;
+}
+.meta-header h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.meta-header .chevron {
+  color: var(--text-muted);
+  transition: transform 0.2s;
+  font-size: 14px;
+}
+.meta-header .chevron.open { transform: rotate(180deg); }
+.meta-body {
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface2);
+}
+.meta-body.hidden { display: none; }
+.meta-field { display: flex; flex-direction: column; gap: 3px; }
+.meta-field.full { grid-column: 1 / -1; }
+.meta-field label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.meta-field input, .meta-field select, .meta-field textarea {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+}
+.meta-field input:focus, .meta-field select:focus, .meta-field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.meta-field select { cursor: pointer; }
+.meta-field textarea { resize: vertical; min-height: 60px; }
+
+/* ─── EXPORT BAR ─── */
+.export-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.export-stats {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.export-stats strong { color: var(--text); }
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--success);
+  color: white;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 100;
+  transition: transform 0.3s ease;
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .app-body { grid-template-columns: 1fr; }
+  .panel-left { border-right: none; border-bottom: 1px solid var(--border); max-height: 55vh; }
+}
+
+/* ─── CAPTURE FLASH ─── */
+@keyframes flash {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.capture-flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.3s ease;
+}
+
+/* ─── KEYBOARD SHORTCUTS OVERLAY ─── */
+.shortcuts-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.shortcuts-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 480px;
+  width: 90%;
+}
+.shortcuts-box h2 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  margin-bottom: 16px;
+  color: var(--accent);
+}
+.shortcut-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.shortcut-row:last-child { border: none; }
+.shortcut-key {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--surface3);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 19 4.77 5.07 5.07 0 0 0 18.91 1S17.73.65 15 2.48a13.38 13.38 0 0 0-7 0C5.27.65 4.09 1 4.09 1A5.07 5.07 0 0 0 4 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 8 18.13V22" stroke="none"/>
+      <circle cx="12" cy="12" r="3" fill="currentColor" opacity="0.3"/>
+      <path d="M12 2L12 6M12 18L12 22M2 12L6 12M18 12L22 12" stroke-linecap="round"/>
+      <path d="M17 7L14.5 9.5M7 17L9.5 14.5M17 17L14.5 14.5M7 7L9.5 9.5" stroke-linecap="round" opacity="0.5"/>
+    </svg>
+    <h1>Dance Step <span>Studio</span></h1>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="showShortcuts()" title="Keyboard shortcuts">⌨ Shortcuts</button>
+    <button class="btn-secondary" onclick="loadProject()">↑ Load Project</button>
+    <button class="btn-secondary" onclick="saveProject()">↓ Save Project</button>
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+  <!-- LEFT: VIDEO -->
+  <div class="panel panel-left" id="videoPanel">
+    <div id="emptyState" class="empty-state">
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('videoInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--text-muted)">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <polygon points="10,9 16,12 10,15" fill="currentColor" opacity="0.3"/>
+        </svg>
+        <h3>Drop a dance video here</h3>
+        <p>or click to browse. Supports .mov, .mp4, .webm</p>
+        <input type="file" id="videoInput" accept="video/*" hidden onchange="loadVideo(event)">
+      </div>
+    </div>
+
+    <div id="videoPlayer" style="display:none">
+      <div class="video-container">
+        <video id="video" preload="auto"></video>
+        <div class="capture-flash" id="captureFlash"></div>
+      </div>
+      <div class="video-controls">
+        <input type="range" class="video-timeline" id="timeline" min="0" max="1000" value="0" step="1">
+        <div class="control-row">
+          <div class="control-group">
+            <button class="btn-icon" onclick="skipFrames(-10)" title="Back 10 frames">⏪</button>
+            <button class="btn-icon" onclick="skipFrames(-1)" title="Previous frame (←)">◀</button>
+            <button class="btn-icon" id="playBtn" onclick="togglePlay()" title="Play/Pause (Space)">▶</button>
+            <button class="btn-icon" onclick="skipFrames(1)" title="Next frame (→)">▶</button>
+            <button class="btn-icon" onclick="skipFrames(10)" title="Forward 10 frames">⏩</button>
+          </div>
+          <span class="time-display" id="timeDisplay">0:00.000 / 0:00</span>
+          <div class="control-group">
+            <button class="btn-ghost btn-sm" onclick="changeSpeed(-0.25)">−</button>
+            <span class="speed-badge" id="speedBadge">1.0×</span>
+            <button class="btn-ghost btn-sm" onclick="changeSpeed(0.25)">+</button>
+            <button class="btn-secondary btn-sm" onclick="document.getElementById('videoInput2').click()" style="margin-left:8px">Change Video</button>
+            <input type="file" id="videoInput2" accept="video/*" hidden onchange="loadVideo(event)">
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span style="font-size:13px;color:var(--text-dim)">Select a step, then press <span class="shortcut-key">C</span> to capture</span>
+          <span style="font-size:12px;color:var(--text-muted)" id="selectedStepLabel">No step selected</span>
+        </div>
+        <div class="step-grid" id="quickStepBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: STEPS & METADATA -->
+  <div class="panel" id="rightPanel">
+    <div class="config-bar">
+      <div class="style-toggle" id="styleToggle">
+        <button onclick="setStyle('salsa')" id="btnSalsa" class="active-salsa">Salsa</button>
+        <button onclick="setStyle('bachata')" id="btnBachata">Bachata</button>
+      </div>
+      <input type="text" class="move-name-input" id="moveName" placeholder="Move name (e.g. Cross-Body Lead)">
+    </div>
+
+    <!-- Rhythm set tabs -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="rhythm-tabs" id="rhythmTabs"></div>
+      <div style="display:flex;gap:4px">
+        <button class="btn-ghost btn-sm" onclick="addRhythmSet()">+ Set</button>
+        <button class="btn-ghost btn-sm" onclick="removeRhythmSet()" id="removeSetBtn" style="color:var(--danger)">− Set</button>
+      </div>
+    </div>
+
+    <!-- Step cards -->
+    <div id="stepCards"></div>
+
+    <!-- Metadata sections -->
+    <div id="metadataSections">
+      <!-- Quick Review -->
+      <div class="metadata-section">
+        <div class="meta-header" onclick="toggleSection(this)">
+          <h3>Quick Review</h3>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="meta-body">
+          <div class="meta-field full"><label>Entry</label><input id="meta_entry" placeholder="How the move begins"></div>
+          <div class="meta-field full"><label>Action</label><input id="meta_action" placeholder="Core movement description"></div>
+          <div class="meta-field full"><label>Exit</label><input id="meta_exit" placeholder="How the move ends"></div>
+          <div class="meta-field full"><label>Cue</label><input id="meta_cue" placeholder="Lead/follow signal"></div>
+          <div class="meta-field full"><label>Memory Phrase</label><input id="meta_memory" placeholder="Short mnemonic to remember"></div>
+          <div class="meta-field full"><label>Common Mistake</label><input id="meta_mistake" placeholder="What usually goes wrong"></div>
+        </div>
+      </div>
+
+      <!-- Overview -->
+      <div class="metadata-section">
+        <div class="meta-header" onclick="toggleSection(this)">
+          <h3>Overview</h3>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="meta-body hidden">
+          <div class="meta-field">
+            <label>Role</label>
+            <select id="meta_role"><option value="">Select...</option><option>lead</option><option>follow</option></select>
+          </div>
+          <div class="meta-field">
+            <label>Rhythm Style</label>
+            <select id="meta_rhythm"><option value="">Select...</option>
+              <option>LA on1</option><option>NY on2</option><option>mambo</option><option>Cuban</option>
+              <option>casino</option><option>rueda</option><option>Cali</option><option>salsa drill</option>
+              <option>bachata sensual</option><option>bachata moderna</option><option>bachata traditional</option>
+              <option>unknown</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label>Level</label>
+            <select id="meta_level"><option value="">Select...</option>
+              <option>beginner</option><option>beginner-intermediate</option><option>intermediate</option>
+              <option>intermediate-advanced</option><option>advanced</option>
+            </select>
+          </div>
+          <div class="meta-field">
+            <label>Move Family</label>
+            <select id="meta_family"><option value="">Select...</option>
+              <option>right turn family</option><option>left turn family</option><option>cross-body family</option>
+              <option>wrap family</option><option>hammerlock family</option><option>open break family</option>
+              <option>enchufla family</option><option>dile que no family</option><option>setenta family</option>
+              <option>vacílala family</option><option>copa family</option><option>sombrero family</option>
+              <option>check turn family</option><option>travelling turn family</option><option>double turn family</option>
+              <option>spin family</option><option>hand change family</option><option>passthrough family</option>
+              <option>cuddle family</option><option>neck wrap family</option><option>free turn family</option>
+              <option>shine / solo footwork</option><option>body movement</option><option>styling</option>
+              <option>combo pattern</option><option>transition</option><option>other</option>
+            </select>
+          </div>
+          <div class="meta-field"><label>Instructor</label><input id="meta_instructor" placeholder="Instructor name"></div>
+          <div class="meta-field"><label>Class</label><input id="meta_class" placeholder="Class name"></div>
+          <div class="meta-field"><label>Date</label><input type="date" id="meta_date"></div>
+          <div class="meta-field"><label>Practice Status</label>
+            <select id="meta_status"><option value="">Select...</option>
+              <option>not learned</option><option>familiar</option><option>can do slowly</option>
+              <option>can do with music</option><option>can do socially</option>
+              <option>needs cleanup</option><option>inconsistent</option><option>comfortable</option>
+            </select>
+          </div>
+          <div class="meta-field full"><label>Video Source</label><input id="meta_videoSource" placeholder="YouTube URL or file reference"></div>
+        </div>
+      </div>
+
+      <!-- Structure -->
+      <div class="metadata-section">
+        <div class="meta-header" onclick="toggleSection(this)">
+          <h3>Structure & Technique</h3>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="meta-body hidden">
+          <div class="meta-field full"><label>Lead Cue</label><input id="meta_leadCue" placeholder="What the lead does to signal"></div>
+          <div class="meta-field full"><label>Follow Response</label><input id="meta_followCue" placeholder="How the follow reacts"></div>
+          <div class="meta-field full"><label>Hand Positions</label><input id="meta_hands" placeholder="e.g. right-to-right, open hold"></div>
+          <div class="meta-field full"><label>Body Direction</label><input id="meta_bodyDir" placeholder="e.g. facing partner → 90° turn"></div>
+          <div class="meta-field full"><label>Footwork Note</label><input id="meta_footwork" placeholder="Special footwork details"></div>
+          <div class="meta-field full"><label>Timing Note</label><input id="meta_timing" placeholder="Timing quirks or emphasis"></div>
+        </div>
+      </div>
+
+      <!-- Practice Notes -->
+      <div class="metadata-section">
+        <div class="meta-header" onclick="toggleSection(this)">
+          <h3>Practice Notes</h3>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="meta-body hidden">
+          <div class="meta-field full"><label>What felt good</label><textarea id="meta_good" rows="2" placeholder="Things that clicked"></textarea></div>
+          <div class="meta-field full"><label>What felt unclear</label><textarea id="meta_unclear" rows="2" placeholder="Parts needing more work"></textarea></div>
+          <div class="meta-field full"><label>What to drill next</label><textarea id="meta_drill" rows="2" placeholder="Focus areas"></textarea></div>
+          <div class="meta-field full"><label>Social test goal</label><textarea id="meta_social" rows="2" placeholder="Goal for social dancing"></textarea></div>
+        </div>
+      </div>
+
+      <!-- Connections -->
+      <div class="metadata-section">
+        <div class="meta-header" onclick="toggleSection(this)">
+          <h3>Connections</h3>
+          <span class="chevron">▼</span>
+        </div>
+        <div class="meta-body hidden">
+          <div class="meta-field full"><label>Related Moves</label><input id="meta_related" placeholder="Comma-separated move names"></div>
+          <div class="meta-field full"><label>Preceding Moves</label><input id="meta_preceding" placeholder="Moves that lead into this one"></div>
+          <div class="meta-field full"><label>Following Moves</label><input id="meta_following" placeholder="Moves that can follow this one"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export bar -->
+    <div class="export-bar">
+      <div class="export-stats" id="exportStats">No snapshots captured</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-secondary" onclick="exportObsidianZip()">📦 Export Obsidian ZIP</button>
+        <button class="btn-primary" onclick="exportObsidianMd()">📝 Export Markdown</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Shortcuts overlay -->
+<div class="shortcuts-overlay" id="shortcutsOverlay" style="display:none" onclick="hideShortcuts()">
+  <div class="shortcuts-box" onclick="event.stopPropagation()">
+    <h2>Keyboard Shortcuts</h2>
+    <div class="shortcut-row"><span>Play / Pause</span><span class="shortcut-key">Space</span></div>
+    <div class="shortcut-row"><span>Previous frame</span><span class="shortcut-key">←</span></div>
+    <div class="shortcut-row"><span>Next frame</span><span class="shortcut-key">→</span></div>
+    <div class="shortcut-row"><span>Back 10 frames</span><span class="shortcut-key">Shift+←</span></div>
+    <div class="shortcut-row"><span>Forward 10 frames</span><span class="shortcut-key">Shift+→</span></div>
+    <div class="shortcut-row"><span>Capture current step</span><span class="shortcut-key">C</span></div>
+    <div class="shortcut-row"><span>Select step 1–8</span><span class="shortcut-key">1–8</span></div>
+    <div class="shortcut-row"><span>Next rhythm set</span><span class="shortcut-key">]</span></div>
+    <div class="shortcut-row"><span>Previous rhythm set</span><span class="shortcut-key">[</span></div>
+    <div class="shortcut-row"><span>Close overlay</span><span class="shortcut-key">Esc</span></div>
+    <div style="margin-top:12px;text-align:right"><button class="btn-secondary" onclick="hideShortcuts()">Close</button></div>
+  </div>
+</div>
+
+<canvas id="captureCanvas" style="display:none"></canvas>
+
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const SALSA_STEPS = [1,2,3,5,6,7];
+const BACHATA_STEPS = [1,2,3,4,5,6,7,8];
+
+let state = {
+  style: 'salsa',
+  moveName: '',
+  currentSet: 0,
+  selectedStep: null,
+  rhythmSets: [createEmptySet('salsa')],
+  speed: 1.0,
+  metadata: {}
+};
+
+function getSteps() {
+  return state.style === 'salsa' ? SALSA_STEPS : BACHATA_STEPS;
+}
+
+function createEmptySet(style) {
+  const steps = style === 'salsa' ? SALSA_STEPS : BACHATA_STEPS;
+  const set = {};
+  steps.forEach(s => {
+    set[s] = { snapshots: [], note: '', currentIdx: 0 };
+  });
+  return set;
+}
+
+// ═══════════════════════════════════════════
+// VIDEO
+// ═══════════════════════════════════════════
+const video = document.getElementById('video');
+const timeline = document.getElementById('timeline');
+const FPS = 30;
+
+function loadVideo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  video.load();
+  video.onloadedmetadata = () => {
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('videoPlayer').style.display = 'block';
+    video.currentTime = 0;
+    updateTimeDisplay();
+    renderQuickStepBar();
+  };
+}
+
+// Drop zone
+const dropZone = document.getElementById('dropZone');
+document.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+document.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('video/')) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    document.getElementById('videoInput').files = dt.files;
+    loadVideo({ target: { files: [file] } });
+  }
+});
+
+function togglePlay() {
+  if (video.paused) { video.play(); } else { video.pause(); }
+}
+video.addEventListener('play', () => document.getElementById('playBtn').textContent = '⏸');
+video.addEventListener('pause', () => document.getElementById('playBtn').textContent = '▶');
+video.addEventListener('timeupdate', () => {
+  if (video.duration) {
+    timeline.value = (video.currentTime / video.duration) * 1000;
+  }
+  updateTimeDisplay();
+});
+timeline.addEventListener('input', () => {
+  if (video.duration) {
+    video.currentTime = (timeline.value / 1000) * video.duration;
+  }
+});
+
+function skipFrames(n) {
+  video.pause();
+  video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + (n / FPS)));
+  updateTimeDisplay();
+}
+
+function changeSpeed(delta) {
+  state.speed = Math.max(0.25, Math.min(3, state.speed + delta));
+  video.playbackRate = state.speed;
+  document.getElementById('speedBadge').textContent = state.speed.toFixed(2) + '×';
+}
+
+function updateTimeDisplay() {
+  const cur = video.currentTime || 0;
+  const dur = video.duration || 0;
+  const fmt = t => {
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    const ms = Math.floor((t % 1) * 1000);
+    return `${m}:${String(s).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+  };
+  const fmtShort = t => {
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    return `${m}:${String(s).padStart(2,'0')}`;
+  };
+  document.getElementById('timeDisplay').textContent = `${fmt(cur)} / ${fmtShort(dur)}`;
+}
+
+// ═══════════════════════════════════════════
+// CAPTURE
+// ═══════════════════════════════════════════
+function captureFrame() {
+  if (!video.src || state.selectedStep === null) return;
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+  const step = state.rhythmSets[state.currentSet][state.selectedStep];
+  step.snapshots.push({ dataUrl, time: video.currentTime });
+  step.currentIdx = step.snapshots.length - 1;
+
+  // Flash effect
+  const flash = document.getElementById('captureFlash');
+  flash.style.animation = 'none';
+  flash.offsetHeight; // reflow
+  flash.style.animation = 'flash 0.3s ease';
+
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+  toast(`Captured step ${state.selectedStep} (${step.snapshots.length} snapshot${step.snapshots.length>1?'s':''})`);
+}
+
+// ═══════════════════════════════════════════
+// STYLE & SETS
+// ═══════════════════════════════════════════
+function setStyle(style) {
+  state.style = style;
+  document.getElementById('btnSalsa').className = style === 'salsa' ? 'active-salsa' : '';
+  document.getElementById('btnBachata').className = style === 'bachata' ? 'active-bachata' : '';
+  // Reset rhythm sets for new style
+  state.rhythmSets = [createEmptySet(style)];
+  state.currentSet = 0;
+  state.selectedStep = null;
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+}
+
+function addRhythmSet() {
+  if (state.rhythmSets.length >= 8) return;
+  state.rhythmSets.push(createEmptySet(state.style));
+  state.currentSet = state.rhythmSets.length - 1;
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+}
+
+function removeRhythmSet() {
+  if (state.rhythmSets.length <= 1) return;
+  state.rhythmSets.splice(state.currentSet, 1);
+  state.currentSet = Math.min(state.currentSet, state.rhythmSets.length - 1);
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+}
+
+function selectSet(idx) {
+  state.currentSet = idx;
+  renderRhythmTabs();
+  renderStepCards();
+  renderQuickStepBar();
+}
+
+// ═══════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════
+function renderRhythmTabs() {
+  const container = document.getElementById('rhythmTabs');
+  container.innerHTML = state.rhythmSets.map((set, i) => {
+    const count = Object.values(set).reduce((a, s) => a + s.snapshots.length, 0);
+    return `<button class="rhythm-tab ${i === state.currentSet ? 'active' : ''}" onclick="selectSet(${i})">
+      Set ${i + 1}${count ? `<span class="tab-badge">${count}</span>` : ''}
+    </button>`;
+  }).join('');
+  document.getElementById('removeSetBtn').style.display = state.rhythmSets.length > 1 ? '' : 'none';
+}
+
+function renderStepCards() {
+  const steps = getSteps();
+  const set = state.rhythmSets[state.currentSet];
+  const container = document.getElementById('stepCards');
+
+  container.innerHTML = `<div class="step-grid">${steps.map(s => {
+    const step = set[s];
+    const hasSnap = step.snapshots.length > 0;
+    const currentSnap = step.snapshots[step.currentIdx];
+    const isSelected = state.selectedStep === s;
+
+    return `<div class="step-card ${hasSnap ? 'has-snapshot' : ''}" style="${isSelected ? 'border-color:var(--accent);box-shadow:0 0 12px var(--accent-glow)' : ''}">
+      <div class="step-header">
+        <span class="step-number">${s}</span>
+        ${state.style === 'salsa' && (s === 3 || s === 7) ? '<span class="step-pause">→ pause</span>' : ''}
+      </div>
+      <div class="step-thumb" onclick="selectStep(${s})">
+        ${hasSnap
+          ? `<img src="${currentSnap.dataUrl}" alt="Step ${s}">
+             ${step.snapshots.length > 1 ? `<span class="snapshot-count">${step.currentIdx + 1}/${step.snapshots.length}</span>` : ''}
+             <div class="nav-arrows">
+               ${step.snapshots.length > 1 ? `
+                 <button onclick="event.stopPropagation();cycleSnap(${s},-1)">◀</button>
+                 <button onclick="event.stopPropagation();cycleSnap(${s},1)">▶</button>
+               ` : ''}
+             </div>`
+          : `<div class="capture-hint">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M14.31 8l1.395-1.86A2 2 0 0117.31 5h1.19a2 2 0 012 2v10a2 2 0 01-2 2H5.5a2 2 0 01-2-2V7a2 2 0 012-2h1.19a2 2 0 011.605 1.14L9.69 8"/></svg>
+               ${isSelected ? 'Press C' : 'Click to select'}
+             </div>`
+        }
+      </div>
+      <div class="step-actions">
+        <button class="btn-secondary btn-sm" onclick="selectStep(${s})" style="${isSelected ? 'background:var(--accent);color:#111' : ''}">
+          ${isSelected ? '● Selected' : 'Select'}
+        </button>
+        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="deleteSnap(${s})" style="color:var(--danger)">✕</button>` : ''}
+      </div>
+      <div class="step-note">
+        <textarea placeholder="Step notes..." onchange="setStepNote(${s}, this.value)">${step.note}</textarea>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderQuickStepBar() {
+  const steps = getSteps();
+  const set = state.rhythmSets[state.currentSet];
+  const container = document.getElementById('quickStepBar');
+  if (!container) return;
+
+  container.innerHTML = steps.map(s => {
+    const step = set[s];
+    const isSelected = state.selectedStep === s;
+    const hasSnap = step.snapshots.length > 0;
+    return `<button class="btn-sm" onclick="selectStep(${s})" style="
+      padding:8px 4px;
+      background:${isSelected ? 'var(--accent)' : hasSnap ? 'var(--surface3)' : 'var(--surface2)'};
+      color:${isSelected ? '#111' : hasSnap ? 'var(--accent)' : 'var(--text-dim)'};
+      border:1px solid ${isSelected ? 'var(--accent)' : hasSnap ? 'var(--accent-dim)' : 'var(--border)'};
+      font-family:'JetBrains Mono';font-weight:700;font-size:14px;
+      flex:1;min-width:0;
+    ">${s}${hasSnap ? ` ·${step.snapshots.length}` : ''}</button>`;
+  }).join('');
+}
+
+function selectStep(s) {
+  state.selectedStep = s;
+  document.getElementById('selectedStepLabel').textContent = `Step ${s} selected`;
+  renderStepCards();
+  renderQuickStepBar();
+}
+
+function cycleSnap(s, dir) {
+  const step = state.rhythmSets[state.currentSet][s];
+  step.currentIdx = (step.currentIdx + dir + step.snapshots.length) % step.snapshots.length;
+  renderStepCards();
+}
+
+function deleteSnap(s) {
+  const step = state.rhythmSets[state.currentSet][s];
+  if (step.snapshots.length === 0) return;
+  step.snapshots.splice(step.currentIdx, 1);
+  step.currentIdx = Math.min(step.currentIdx, Math.max(0, step.snapshots.length - 1));
+  renderStepCards();
+  renderQuickStepBar();
+  updateExportStats();
+}
+
+function setStepNote(s, val) {
+  state.rhythmSets[state.currentSet][s].note = val;
+}
+
+// ═══════════════════════════════════════════
+// METADATA TOGGLES
+// ═══════════════════════════════════════════
+function toggleSection(headerEl) {
+  const body = headerEl.nextElementSibling;
+  body.classList.toggle('hidden');
+  headerEl.querySelector('.chevron').classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════
+function gatherMetadata() {
+  return {
+    date: document.getElementById('meta_date').value,
+    moveName: document.getElementById('moveName').value,
+    style: state.style.charAt(0).toUpperCase() + state.style.slice(1),
+    role: document.getElementById('meta_role').value,
+    rhythmStyle: document.getElementById('meta_rhythm').value,
+    level: document.getElementById('meta_level').value,
+    moveFamily: document.getElementById('meta_family').value,
+    instructor: document.getElementById('meta_instructor').value,
+    class_: document.getElementById('meta_class').value,
+    videoSource: document.getElementById('meta_videoSource').value,
+    memoryPhrase: document.getElementById('meta_memory').value,
+    practiceStatus: document.getElementById('meta_status').value,
+    entry: document.getElementById('meta_entry').value,
+    action: document.getElementById('meta_action').value,
+    exit: document.getElementById('meta_exit').value,
+    cue: document.getElementById('meta_cue').value,
+    mistake: document.getElementById('meta_mistake').value,
+    leadCue: document.getElementById('meta_leadCue').value,
+    followCue: document.getElementById('meta_followCue').value,
+    hands: document.getElementById('meta_hands').value,
+    bodyDir: document.getElementById('meta_bodyDir').value,
+    footwork: document.getElementById('meta_footwork').value,
+    timing: document.getElementById('meta_timing').value,
+    good: document.getElementById('meta_good').value,
+    unclear: document.getElementById('meta_unclear').value,
+    drill: document.getElementById('meta_drill').value,
+    social: document.getElementById('meta_social').value,
+    related: document.getElementById('meta_related').value,
+    preceding: document.getElementById('meta_preceding').value,
+    following: document.getElementById('meta_following').value,
+  };
+}
+
+function generateMarkdown(m, imageRefs) {
+  const safeName = m.moveName || 'Untitled Move';
+  const mocLink = state.style === 'salsa' ? '[[Salsa Class]]' : '[[Bachata Class]]';
+  const countsLabel = state.style === 'salsa' ? '1 2 3 — 5 6 7' : '1 2 3 4 5 6 7 8';
+  const tags = ['course', 'dance', state.style, 'move'];
+
+  const linkList = (str) => {
+    if (!str) return '- [[ ]]\n';
+    return str.split(',').map(s => `- [[${s.trim()}]]`).join('\n') + '\n';
+  };
+
+  let md = `---
+Date: ${m.date}
+MoveName: ${safeName}
+Style: ${m.style}
+Role: ${m.role}
+RhythmStyle: ${m.rhythmStyle}
+Level: ${m.level}
+MoveFamily: ${m.moveFamily}
+Instructor: ${m.instructor}
+Class: ${m.class_}
+VideoSource: ${m.videoSource}
+MemoryPhrase: ${m.memoryPhrase}
+PracticeStatus: ${m.practiceStatus}
+MOC: ${mocLink}
+tags:
+${tags.map(t => `  - ${t}`).join('\n')}
+---
+
+# Move: ${safeName}
+
+> [!note] Quick Review
+> **Name:** ${safeName}
+> **Counts:** ${countsLabel}
+> **Entry:** ${m.entry}
+> **Action:** ${m.action}
+> **Exit:** ${m.exit}
+> **Cue:** ${m.cue}
+> **Memory Phrase:** ${m.memoryPhrase}
+> **Mistake:** ${m.mistake}
+
+> [!abstract] Overview
+> **Role:** ${m.role}
+> **Rhythm Style:** ${m.rhythmStyle}
+> **Level:** ${m.level}
+> **Move Family:** ${m.moveFamily}
+> **Practice Status:** ${m.practiceStatus}
+> **Instructor:** ${m.instructor}
+> **Class:** ${m.class_}
+> **Video Source:** ${m.videoSource}
+
+`;
+
+  // Rhythm sets with images
+  const steps = getSteps();
+  state.rhythmSets.forEach((set, setIdx) => {
+    md += `> [!example]- Rhythm Set ${setIdx + 1}\n`;
+    steps.forEach(s => {
+      const step = set[s];
+      md += `> **${s}** Step: ${step.note}\n`;
+      // Embed images
+      if (step.snapshots.length > 0) {
+        step.snapshots.forEach((snap, snapIdx) => {
+          const imgName = imageRefs ? `${safeName.replace(/\s+/g, '_')}_set${setIdx+1}_step${s}_${snapIdx+1}.jpg` : '';
+          md += `> ![[${imgName}]]\n`;
+        });
+      }
+      md += `> Notes: ${step.note}\n>\n`;
+    });
+    md += '\n';
+  });
+
+  md += `> [!tip] Structure
+> **Entry:** ${m.entry}
+> **Main Action:** ${m.action}
+> **Exit:** ${m.exit}
+>
+> **Lead Cue:** ${m.leadCue}
+> **Follow Cue / Response:** ${m.followCue}
+> **Hand Positions:** ${m.hands}
+> **Body Direction:** ${m.bodyDir}
+> **Footwork Note:** ${m.footwork}
+> **Timing Note:** ${m.timing}
+
+> [!summary] Memory and Correction
+> **Memory Phrase:** ${m.memoryPhrase}
+> **Common Mistake:** ${m.mistake}
+> **Fix:** 
+>
+> **Visual Snapshots:**
+> - Start
+> - Midpoint
+> - End
+
+> [!example] Connections
+> **Related Moves:**
+${linkList(m.related).split('\n').map(l => '> ' + l).join('\n')}
+>
+> **Possible Preceding Moves:**
+${linkList(m.preceding).split('\n').map(l => '> ' + l).join('\n')}
+>
+> **Possible Following Moves:**
+${linkList(m.following).split('\n').map(l => '> ' + l).join('\n')}
+
+> [!todo] Practice Notes
+> **What felt good:** ${m.good}
+> **What felt unclear:** ${m.unclear}
+> **What to drill next:** ${m.drill}
+> **Social test goal:** ${m.social}
+
+> [!check] Review Status
+> - [ ] not learned
+> - [ ] familiar
+> - [ ] can do slowly
+> - [ ] can do with music
+> - [ ] can do socially
+> - [ ] needs cleanup
+> - [ ] inconsistent
+> - [ ] comfortable
+`;
+
+  return md;
+}
+
+function exportObsidianMd() {
+  const m = gatherMetadata();
+  const md = generateMarkdown(m, true);
+  downloadFile(`${(m.moveName || 'Untitled_Move').replace(/\s+/g, '_')}.md`, md, 'text/markdown');
+  toast('Markdown exported! Place images in your vault attachments folder.');
+}
+
+async function exportObsidianZip() {
+  const m = gatherMetadata();
+  const safeName = (m.moveName || 'Untitled_Move').replace(/\s+/g, '_');
+  const md = generateMarkdown(m, true);
+
+  const zip = new JSZip();
+  zip.file(`${safeName}.md`, md);
+
+  // Add images
+  const steps = getSteps();
+  const imgFolder = zip.folder('attachments');
+  state.rhythmSets.forEach((set, setIdx) => {
+    steps.forEach(s => {
+      const step = set[s];
+      step.snapshots.forEach((snap, snapIdx) => {
+        const imgName = `${safeName}_set${setIdx+1}_step${s}_${snapIdx+1}.jpg`;
+        const base64 = snap.dataUrl.split(',')[1];
+        imgFolder.file(imgName, base64, { base64: true });
+      });
+    });
+  });
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeName}_obsidian.zip`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Obsidian ZIP exported! Unzip into your vault folder.');
+}
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function updateExportStats() {
+  let total = 0;
+  state.rhythmSets.forEach(set => {
+    Object.values(set).forEach(step => { total += step.snapshots.length; });
+  });
+  document.getElementById('exportStats').innerHTML =
+    total ? `<strong>${total}</strong> snapshot${total>1?'s':''} across <strong>${state.rhythmSets.length}</strong> set${state.rhythmSets.length>1?'s':''}` : 'No snapshots captured';
+}
+
+// ═══════════════════════════════════════════
+// SAVE / LOAD PROJECT
+// ═══════════════════════════════════════════
+function saveProject() {
+  const m = gatherMetadata();
+  const project = { state, metadata: m, version: 1 };
+  downloadFile(`${(m.moveName || 'project').replace(/\s+/g, '_')}_project.json`,
+    JSON.stringify(project), 'application/json');
+  toast('Project saved');
+}
+
+function loadProject() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const project = JSON.parse(ev.target.result);
+        if (project.state) {
+          state.style = project.state.style;
+          state.rhythmSets = project.state.rhythmSets;
+          state.currentSet = project.state.currentSet || 0;
+          state.moveName = project.state.moveName || '';
+          document.getElementById('moveName').value = state.moveName;
+          // Restore style toggle
+          setStyle(state.style);
+          // Restore metadata
+          if (project.metadata) {
+            const m = project.metadata;
+            document.getElementById('meta_date').value = m.date || '';
+            document.getElementById('moveName').value = m.moveName || '';
+            document.getElementById('meta_role').value = m.role || '';
+            document.getElementById('meta_rhythm').value = m.rhythmStyle || '';
+            document.getElementById('meta_level').value = m.level || '';
+            document.getElementById('meta_family').value = m.moveFamily || '';
+            document.getElementById('meta_instructor').value = m.instructor || '';
+            document.getElementById('meta_class').value = m.class_ || '';
+            document.getElementById('meta_videoSource').value = m.videoSource || '';
+            document.getElementById('meta_memory').value = m.memoryPhrase || '';
+            document.getElementById('meta_status').value = m.practiceStatus || '';
+            document.getElementById('meta_entry').value = m.entry || '';
+            document.getElementById('meta_action').value = m.action || '';
+            document.getElementById('meta_exit').value = m.exit || '';
+            document.getElementById('meta_cue').value = m.cue || '';
+            document.getElementById('meta_mistake').value = m.mistake || '';
+            document.getElementById('meta_leadCue').value = m.leadCue || '';
+            document.getElementById('meta_followCue').value = m.followCue || '';
+            document.getElementById('meta_hands').value = m.hands || '';
+            document.getElementById('meta_bodyDir').value = m.bodyDir || '';
+            document.getElementById('meta_footwork').value = m.footwork || '';
+            document.getElementById('meta_timing').value = m.timing || '';
+            document.getElementById('meta_good').value = m.good || '';
+            document.getElementById('meta_unclear').value = m.unclear || '';
+            document.getElementById('meta_drill').value = m.drill || '';
+            document.getElementById('meta_social').value = m.social || '';
+            document.getElementById('meta_related').value = m.related || '';
+            document.getElementById('meta_preceding').value = m.preceding || '';
+            document.getElementById('meta_following').value = m.following || '';
+          }
+          // Re-render with loaded data (not reset)
+          document.getElementById('btnSalsa').className = state.style === 'salsa' ? 'active-salsa' : '';
+          document.getElementById('btnBachata').className = state.style === 'bachata' ? 'active-bachata' : '';
+          renderRhythmTabs();
+          renderStepCards();
+          renderQuickStepBar();
+          updateExportStats();
+          toast('Project loaded');
+        }
+      } catch (err) {
+        toast('Error loading project');
+        console.error(err);
+      }
+    };
+    reader.readAsText(e.target.files[0]);
+  };
+  input.click();
+}
+
+// ═══════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  // Don't capture when typing in inputs
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+  const steps = getSteps();
+
+  switch(e.key) {
+    case ' ':
+      e.preventDefault();
+      togglePlay();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      skipFrames(e.shiftKey ? -10 : -1);
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      skipFrames(e.shiftKey ? 10 : 1);
+      break;
+    case 'c': case 'C':
+      captureFrame();
+      break;
+    case '[':
+      if (state.currentSet > 0) selectSet(state.currentSet - 1);
+      break;
+    case ']':
+      if (state.currentSet < state.rhythmSets.length - 1) selectSet(state.currentSet + 1);
+      break;
+    case 'Escape':
+      hideShortcuts();
+      break;
+    default:
+      const num = parseInt(e.key);
+      if (num >= 1 && num <= 8 && steps.includes(num)) {
+        selectStep(num);
+      }
+  }
+});
+
+function showShortcuts() { document.getElementById('shortcutsOverlay').style.display = 'flex'; }
+function hideShortcuts() { document.getElementById('shortcutsOverlay').style.display = 'none'; }
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+renderRhythmTabs();
+renderStepCards();
+updateExportStats();
+document.getElementById('meta_date').valueAsDate = new Date();
+</script>
+</body>
+</html>
