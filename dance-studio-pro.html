@@ -1131,6 +1131,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
                 <button class="btn-ghost btn-sm" onclick="changeSpeed(-0.25)">−</button>
                 <span class="speed-badge" id="speedBadge">1.0×</span>
                 <button class="btn-ghost btn-sm" onclick="changeSpeed(0.25)">+</button>
+                <button class="btn-ghost btn-sm" id="pitchBtn" onclick="togglePreservePitch()" title="Preserve pitch when slowed down">♪</button>
                 <button class="btn-secondary btn-sm" onclick="document.getElementById('videoInput2').click()" style="margin-left:8px">Change Video</button>
                 <input type="file" id="videoInput2" accept="video/*" hidden onchange="loadVideoFile(event)">
               </div>
@@ -1944,11 +1945,13 @@ async function attachVideoToPlayer(videoId) {
   _fpsDetected = false;
   const fpsBadge = document.getElementById('fpsBadge');
   if (fpsBadge) fpsBadge.textContent = `~${FPS}fps`;
-  v.muted = false;
+  const savedVol = parseFloat(localStorage.getItem('dsPro.volume'));
+  v.volume = isFinite(savedVol) ? Math.max(0, Math.min(1, savedVol)) : 1;
+  v.muted = localStorage.getItem('dsPro.muted') === 'true';
   const volEl = document.getElementById('volume');
-  if (volEl) v.volume = parseFloat(volEl.value);
-  const muteBtn = document.getElementById('muteBtn');
-  if (muteBtn) muteBtn.textContent = '🔊';
+  if (volEl) volEl.value = v.volume;
+  updateMuteBtn();
+  applyPreservePitch(v);
   v.onloadedmetadata = () => {
     document.getElementById('emptyState').style.display = 'none';
     document.getElementById('videoPlayer').style.display = 'block';
@@ -2052,11 +2055,18 @@ function fineStep(dir) {
   updateTimeDisplay();
 }
 
+function updateMuteBtn() {
+  const v = videoEl();
+  const btn = document.getElementById('muteBtn');
+  if (!btn) return;
+  btn.textContent = v.muted ? '🔇' : (v.volume < 0.01 ? '🔈' : (v.volume < 0.5 ? '🔉' : '🔊'));
+}
+
 function toggleMute() {
   const v = videoEl();
   v.muted = !v.muted;
-  const btn = document.getElementById('muteBtn');
-  if (btn) btn.textContent = v.muted ? '🔇' : (v.volume < 0.01 ? '🔈' : '🔊');
+  localStorage.setItem('dsPro.muted', v.muted);
+  updateMuteBtn();
 }
 
 function setVolume(val) {
@@ -2064,13 +2074,39 @@ function setVolume(val) {
   const vol = parseFloat(val);
   v.volume = vol;
   if (vol > 0 && v.muted) v.muted = false;
-  const btn = document.getElementById('muteBtn');
-  if (btn) btn.textContent = v.muted ? '🔇' : (vol < 0.01 ? '🔈' : (vol < 0.5 ? '🔉' : '🔊'));
+  localStorage.setItem('dsPro.volume', vol);
+  localStorage.setItem('dsPro.muted', v.muted);
+  updateMuteBtn();
+}
+
+let _preservePitch = localStorage.getItem('dsPro.preservePitch') !== 'false';
+updatePitchBtn();
+
+function applyPreservePitch(v) {
+  if (!v) return;
+  v.preservesPitch = _preservePitch;
+  v.webkitPreservesPitch = _preservePitch;
+}
+
+function updatePitchBtn() {
+  const btn = document.getElementById('pitchBtn');
+  if (btn) btn.style.opacity = _preservePitch ? '1' : '0.4';
+}
+
+function togglePreservePitch() {
+  _preservePitch = !_preservePitch;
+  localStorage.setItem('dsPro.preservePitch', _preservePitch);
+  updatePitchBtn();
+  applyPreservePitch(videoEl());
+  const choreoVideo = document.getElementById('choreoVideo');
+  if (choreoVideo) applyPreservePitch(choreoVideo);
 }
 
 function changeSpeed(delta) {
   state.speed = Math.max(0.25, Math.min(3, state.speed + delta));
-  videoEl().playbackRate = state.speed;
+  const v = videoEl();
+  v.playbackRate = state.speed;
+  applyPreservePitch(v);
   document.getElementById('speedBadge').textContent = state.speed.toFixed(2) + '×';
 }
 
@@ -3132,6 +3168,7 @@ async function playChoreo() {
           const clipDur = Math.max(0.1, end - start);
           const rate = Math.max(0.5, Math.min(2.0, clipDur / (barMs / 1000)));
           video.playbackRate = rate;
+          applyPreservePitch(video);
           try { await video.play(); } catch (err) {
             document.getElementById('choreoAudioState').textContent = 'click anywhere to enable sound';
           }
