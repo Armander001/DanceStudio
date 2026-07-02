@@ -407,6 +407,13 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   font-size: 10px; padding: 2px 6px; margin-left: 4px;
   border-radius: 4px; background: transparent; color: var(--text-muted);
   border: 1px solid var(--border);
+  cursor: pointer;
+}
+.fps-override-input {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; padding: 2px 4px; margin-left: 4px;
+  width: 46px; border-radius: 4px; background: var(--surface3);
+  color: var(--text); border: 1px solid var(--accent); outline: none;
 }
 .volume-slider {
   width: 64px; height: 4px;
@@ -1125,7 +1132,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
               <div class="control-group">
                 <button class="btn-icon" id="muteBtn" onclick="toggleMute()" title="Mute / unmute (M)">🔊</button>
                 <input type="range" class="volume-slider" id="volume" min="0" max="1" step="0.01" value="1" oninput="setVolume(this.value)" title="Volume">
-                <span class="fps-badge" id="fpsBadge" title="Detected video frame rate">30fps</span>
+                <span class="fps-badge" id="fpsBadge" title="Video frame rate — click to override" onclick="openFpsOverrideInput()">~30fps</span>
               </div>
               <div class="control-group">
                 <button class="btn-ghost btn-sm" onclick="changeSpeed(-0.25)">−</button>
@@ -1936,15 +1943,27 @@ async function loadVideoFile(e) {
 
 async function attachVideoToPlayer(videoId) {
   if (!videoId) return;
+  _fpsDetectToken++;
+  const myToken = _fpsDetectToken;
+  closeFpsOverrideInput();
   const url = await getVideoObjectUrl(videoId);
   if (!url) { toast('Video missing from library'); return; }
+  const rec = await dbGet('videos', videoId);
+  if (myToken !== _fpsDetectToken) return; // superseded by a newer attach while awaiting
+  _currentVideoId = videoId;
   const v = videoEl();
   v.src = url;
   v.load();
-  _videoFps = FPS;
-  _fpsDetected = false;
-  const fpsBadge = document.getElementById('fpsBadge');
-  if (fpsBadge) fpsBadge.textContent = `~${FPS}fps`;
+  if (rec && typeof rec.fpsOverride === 'number' && rec.fpsOverride > 0) {
+    _fpsOverride = rec.fpsOverride;
+    _videoFps = rec.fpsOverride;
+    _fpsDetected = true;
+  } else {
+    _fpsOverride = null;
+    _videoFps = FPS;
+    _fpsDetected = false;
+  }
+  updateFpsBadge();
   const savedVol = parseFloat(localStorage.getItem('dsPro.volume'));
   v.volume = isFinite(savedVol) ? Math.max(0, Math.min(1, savedVol)) : 1;
   v.muted = localStorage.getItem('dsPro.muted') === 'true';
@@ -1958,6 +1977,7 @@ async function attachVideoToPlayer(videoId) {
     v.currentTime = 0;
     updateTimeDisplay();
     renderQuickStepBar();
+    if (_fpsOverride == null) autoDetectFpsOnLoad(videoId, myToken);
   };
 }
 
@@ -2007,36 +2027,197 @@ function togglePlay() {
 
 let _videoFps = FPS;
 let _fpsDetected = false;
+let _fpsOverride = null;      // manually-entered fps for the current video, or null
+let _fpsDetectToken = 0;      // bumped on every attachVideoToPlayer(); invalidates stale detections
+let _fpsDetecting = false;    // true while a detection pass (auto or fallback) is in flight
+let _currentVideoId = null;   // videoId the fps state below currently belongs to
+const FPS_SNAP_TARGETS = [24, 25, 30, 48, 50, 60, 120];
 
 function currentFps() { return _videoFps || FPS; }
 
-function detectVideoFps() {
-  const v = videoEl();
-  if (!('requestVideoFrameCallback' in v)) return;
-  const mediaTimes = [];
-  const cb = (_now, metadata) => {
-    mediaTimes.push(metadata.mediaTime);
-    if (mediaTimes.length >= 6) {
-      const deltas = [];
-      for (let i = 1; i < mediaTimes.length; i++) {
-        const d = mediaTimes[i] - mediaTimes[i-1];
-        if (d > 0) deltas.push(d);
-      }
-      if (deltas.length) {
-        deltas.sort((a,b) => a - b);
-        const median = deltas[Math.floor(deltas.length / 2)];
-        if (median > 0.001 && median < 1) {
-          _videoFps = Math.round(1 / median);
-          _fpsDetected = true;
-          const badge = document.getElementById('fpsBadge');
-          if (badge) badge.textContent = `${_videoFps}fps`;
+// Snap a raw measured fps to a common rate when within 1.0fps (23.976→24, 29.97→30, 59.94→60, …).
+// Otherwise round to the nearest integer. Always returns an integer.
+function snapToCommonFps(raw) {
+  let best = null, bestDiff = Infinity;
+  for (const t of FPS_SNAP_TARGETS) {
+    const diff = Math.abs(raw - t);
+    if (diff <= 1.0 && diff < bestDiff) { best = t; bestDiff = diff; }
+  }
+  return best !== null ? best : Math.round(raw);
+}
+
+function updateFpsBadge() {
+  const badge = document.getElementById('fpsBadge');
+  if (!badge) return;
+  const known = _fpsOverride != null || _fpsDetected;
+  badge.textContent = known ? `${_videoFps}fps` : `~${_videoFps}fps`;
+}
+
+// Samples 6 requestVideoFrameCallback mediaTime deltas and resolves the raw (unsnapped) fps,
+// or null if rVFC isn't supported or samples were unusable. Has no side effects on playback state.
+function detectFpsSamples() {
+  return new Promise((resolve) => {
+    const v = videoEl();
+    if (!('requestVideoFrameCallback' in v)) { resolve(null); return; }
+    const mediaTimes = [];
+    const cb = (_now, metadata) => {
+      mediaTimes.push(metadata.mediaTime);
+      if (mediaTimes.length >= 6) {
+        const deltas = [];
+        for (let i = 1; i < mediaTimes.length; i++) {
+          const d = mediaTimes[i] - mediaTimes[i-1];
+          if (d > 0) deltas.push(d);
         }
+        if (deltas.length) {
+          deltas.sort((a,b) => a - b);
+          const median = deltas[Math.floor(deltas.length / 2)];
+          if (median > 0.001 && median < 1) { resolve(1 / median); return; }
+        }
+        resolve(null);
+        return;
       }
-      return;
-    }
+      v.requestVideoFrameCallback(cb);
+    };
     v.requestVideoFrameCallback(cb);
-  };
-  v.requestVideoFrameCallback(cb);
+  });
+}
+
+// Fallback path: detect on the user's first real play (autoplay-blocked case, or rVFC finishing
+// after the auto-detect-on-load attempt already gave up).
+async function detectVideoFps() {
+  if (_fpsDetected || _fpsOverride != null || _fpsDetecting) return;
+  _fpsDetecting = true;
+  const token = _fpsDetectToken;
+  const raw = await detectFpsSamples();
+  _fpsDetecting = false;
+  if (token !== _fpsDetectToken || _fpsDetected || _fpsOverride != null) return;
+  if (raw == null) return;
+  _videoFps = snapToCommonFps(raw);
+  _fpsDetected = true;
+  updateFpsBadge();
+}
+
+// Auto-detect after loadedmetadata, without requiring the user to press play: briefly play the
+// video muted at rate 1, sample frames, then pause and restore the pre-detection state.
+async function autoDetectFpsOnLoad(videoId, token) {
+  if (_fpsDetecting || _fpsOverride != null) return;
+  _fpsDetecting = true;
+  const v = videoEl();
+  const savedTime = v.currentTime;
+  const savedRate = v.playbackRate;
+  const wasMuted = v.muted;
+  v.muted = true;
+  v.playbackRate = 1;
+  let playStarted = false;
+  try {
+    await v.play();
+    playStarted = true;
+  } catch (err) {
+    playStarted = false;
+  }
+  if (token !== _fpsDetectToken) { _fpsDetecting = false; return; } // video changed mid-detection
+  if (!playStarted) {
+    // Autoplay blocked — restore state and fall back to detect-on-first-play.
+    v.muted = wasMuted;
+    v.playbackRate = savedRate;
+    _fpsDetecting = false;
+    return;
+  }
+  const raw = await detectFpsSamples();
+  _fpsDetecting = false;
+  if (token !== _fpsDetectToken) return; // video changed mid-detection; new attach owns state now
+  try { v.pause(); } catch (_) {}
+  if (raw != null && _fpsOverride == null) {
+    _videoFps = snapToCommonFps(raw);
+    _fpsDetected = true;
+    updateFpsBadge();
+  }
+  v.currentTime = Math.min(savedTime, v.duration || savedTime);
+  v.playbackRate = savedRate;
+  v.muted = localStorage.getItem('dsPro.muted') === 'true'; // DS-01 localStorage restore
+  updateMuteBtn();
+}
+
+// ── Manual fps override: click the badge to type a value ──────────────────
+function openFpsOverrideInput() {
+  if (document.getElementById('fpsOverrideInput')) return;
+  const badge = document.getElementById('fpsBadge');
+  if (!badge) return;
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.id = 'fpsOverrideInput';
+  input.className = 'fps-override-input';
+  input.min = '1';
+  input.max = '240';
+  input.step = '1';
+  input.value = String(_fpsOverride != null ? _fpsOverride : _videoFps);
+  input.title = 'Manual FPS override (1–240). Clear the value + Enter to remove it.';
+  badge.style.display = 'none';
+  badge.insertAdjacentElement('afterend', input);
+  input.addEventListener('keydown', onFpsOverrideKeydown);
+  input.addEventListener('blur', onFpsOverrideBlur);
+  input.focus();
+  input.select();
+}
+
+function closeFpsOverrideInput() {
+  const input = document.getElementById('fpsOverrideInput');
+  const badge = document.getElementById('fpsBadge');
+  if (input) {
+    input.removeEventListener('keydown', onFpsOverrideKeydown);
+    input.removeEventListener('blur', onFpsOverrideBlur);
+    input.remove();
+  }
+  if (badge) badge.style.display = '';
+}
+
+function onFpsOverrideBlur() { commitFpsOverrideInput(); }
+
+function onFpsOverrideKeydown(e) {
+  if (e.key === 'Enter') { e.preventDefault(); commitFpsOverrideInput(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeFpsOverrideInput(); }
+}
+
+function commitFpsOverrideInput() {
+  const input = document.getElementById('fpsOverrideInput');
+  if (!input) return;
+  const raw = input.value.trim();
+  closeFpsOverrideInput();
+  if (raw === '') { clearFpsOverride(); return; }
+  let n = parseInt(raw, 10);
+  if (!isFinite(n)) return;
+  n = Math.max(1, Math.min(240, n));
+  setFpsOverride(n);
+}
+
+async function setFpsOverride(n) {
+  _fpsOverride = n;
+  _videoFps = n;
+  _fpsDetected = true;
+  updateFpsBadge();
+  await persistFpsOverride(n);
+}
+
+async function clearFpsOverride() {
+  _fpsOverride = null;
+  _fpsDetected = false;
+  _videoFps = FPS;
+  updateFpsBadge();
+  await persistFpsOverride(null);
+  // Override removed — re-run detection for the current video.
+  _fpsDetectToken++;
+  const token = _fpsDetectToken;
+  autoDetectFpsOnLoad(_currentVideoId, token);
+}
+
+async function persistFpsOverride(value) {
+  const videoId = _currentVideoId;
+  if (!videoId) return;
+  const rec = await dbGet('videos', videoId);
+  if (!rec) return;
+  if (value == null) delete rec.fpsOverride;
+  else rec.fpsOverride = value;
+  await dbPut('videos', rec);
 }
 
 function skipFrames(n) {
@@ -3233,7 +3414,7 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 // ═══════════════════════════════════════════════════════════════════
 videoEl().addEventListener('play', () => {
   document.getElementById('playBtn').textContent = '⏸';
-  if (!_fpsDetected) detectVideoFps();
+  if (!_fpsDetected && _fpsOverride == null) detectVideoFps();
 });
 videoEl().addEventListener('pause', () => document.getElementById('playBtn').textContent = '▶');
 videoEl().addEventListener('timeupdate', () => {
