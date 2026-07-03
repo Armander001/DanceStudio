@@ -22,15 +22,18 @@ Single-file app, three tabs:
 - **Choreography** — arrange moves into bars; each bar is 8 count-slots. Playback stitches each move's video window (from snapshot time range) and stretches `playbackRate` to match bar duration at the chosen BPM (clamped 0.5×–2×).
 
 **Storage — IndexedDB `DanceStudioProDB`:**
-- `videos` — video blobs + generated thumbnail data URLs
+- `videos` — video blobs + generated thumbnail data URLs. Optional per-record fields: `sourceUrl`/`sourceTitle`/`uploader` (from the URL-import flow), `fpsOverride` (manual frame-rate override), `audioAnalysis` (`{ bpm, beats, analyzedAt }` cached beat-detection result).
 - `moves` — rhythm sets, metadata, `isTemplate` flag, `videoId` ref
 - `choreographies` — bars array of move IDs, bpm, style
 
-Backup/restore is JSON with videos base64-encoded. **IndexedDB is the source of truth — do not regress to localStorage.**
+Backup/restore is JSON with videos base64-encoded (whole records, so the optional `videos` fields round-trip). **IndexedDB is the source of truth — do not regress to localStorage** (localStorage is only for UI prefs: splitter position, volume/mute, pitch/snap toggles).
 
 Seed templates (`SEED_TEMPLATES` in the HTML — cross-body lead, he/she turn, etc.) are empty-snapshot placeholders the user fills in with their own captures.
 
-Fully offline: JSZip 3.10.1 and all three font families (latin subset, weights actually used) are vendored inline — no CDN or Google Fonts network calls remain.
+Fully offline: JSZip 3.10.1 and all three font families (latin subset, weights actually used) are vendored inline — no CDN or Google Fonts network calls remain. UI icons are an inline SVG `<symbol>` sprite (defined once after `<body>`, referenced via `<use href="#i-…">`); no emoji inside buttons.
+
+### `fetch-video.sh`
+Bash sidecar wrapping `yt-dlp` to bring YouTube / Instagram-reel footage into the offline app (the browser can't fetch cross-origin media itself). Usage: `./fetch-video.sh <url> [output-dir]`. Downloads best mp4 ≤1080p named from the title and writes a `<name>.source.json` sidecar (`sourceUrl`, `title`, `uploader`, `downloadedAt`). The user drags the `.mp4` + `.source.json` together into the Capture drop zone (or pastes the JSON in the "Import from URL" modal) and the app stores the source metadata on the `videos` record.
 
 ### `export-to-obsidian.sh`
 Bash sidecar that takes a `project.json` exported from the SIMPLE version and copies markdown + attachments into an Obsidian vault. Reads a single-move JSON shape: `{ state: { rhythmSets, style, moveName }, metadata: {...} }`. If the pro version ever emits compatible JSON, preserve this shape.
@@ -40,11 +43,18 @@ Bash sidecar that takes a `project.json` exported from the SIMPLE version and co
 - **No framework.** Plain HTML / CSS / vanilla JS. Keep it one file per app.
 - **Dark theme.** Instrument Serif (display) + DM Sans (UI) + JetBrains Mono (numeric). Accent `#e8a849`.
 - **Offline-first.** Everything runs from a local file URL; no network calls.
-- **Keyboard-driven capture.** Space = play/pause, ←/→ = frame step (Shift = ×10), 1–8 = select step, C = capture, [/] = rhythm set, Ctrl+S = save.
+- **Keyboard-driven capture.** Space = play/pause, ←/→ = frame step (Shift = ×10), 1–8 = select step, C = capture, [/] = rhythm set, Ctrl+S = save, M = mute, `,`/`.` = fine sub-frame step.
+
+## Shipped
+
+The prior "Current work" list is done:
+- **Capture audio** — unmuted with volume control on the Capture tab, muted-until-play on the Choreo tab; volume/mute persist; playback preserves pitch (togglable ♪ for tape-style slowdown).
+- **Frame-accurate stepping** — real FPS detected on load (with a play-triggered fallback and a click-to-edit manual override, snapped to common rates); sub-frame fine-step (`,`/`.`).
+- **YouTube / Instagram import** — via the `fetch-video.sh` sidecar + in-app "Import from URL" flow; source metadata stored on the video and surfaced in the library.
+- **Routine Manager photoreel** — Choreo tab "Photoreel" builds a printable left-to-right reel (snapshot + note per count), with a light print stylesheet and standalone-HTML export.
+- **Audio-assisted counts** — client-side beat detection ("Analyze audio") suggests BPM (with ×2/÷2 correction), draws beat ticks on the timeline, offers snap-to-beat and a "suggest counts" playhead walk, and can fill choreo BPM from a video.
+- **Visual refresh** — SVG icon system, unified toolbars, type/spacing tokens, focus rings.
 
 ## Current work
 
-- Audio playback for the capture video (muted by default in the choreo tab; unmuted + volume control on the capture tab).
-- Frame-accurate stepping — detect the loaded video's real FPS instead of assuming 30; add a sub-frame fine-step for slow-motion footage.
-- Loading of youtube videos and instagram reels to chop them up aswell into a dance routine manager.
-- Dance Routine Manager where I can get a printed photoreel of steps from left to right with a small note at the bottom of each step if it's there. Suggestions can come from the audio of the video if applicable. 
+_(next round — add new ideas here)_
