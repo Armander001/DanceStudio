@@ -70,6 +70,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   --danger: #e85c49;
   --radius: 8px;
   --radius-lg: 12px;
+
+  /* ─── DS-08: type + spacing scale ─── */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 13px;
+  --fs-lg: 18px;
+  --fs-display: 22px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+
+  /* ─── DS-08: elevation ─── */
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.35);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -127,7 +142,7 @@ body {
   color: var(--text-dim);
   border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -137,11 +152,54 @@ body {
 .header-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
 .quota-meter {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+/* ─── ICONS (DS-08 sprite consumers) ─── */
+.icon {
+  width: 16px; height: 16px; flex-shrink: 0;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.icon-sm { width: 13px; height: 13px; }
+.icon-lg { width: 20px; height: 20px; }
+.icon-xl { width: 40px; height: 40px; }
+.icon-flip { transform: scaleX(-1); }
+
+/* ─── TOOLBAR (DS-08 shared pattern: library-toolbar / capture-banner / choreo-toolbar) ─── */
+.toolbar {
+  height: 48px;
+  padding: 0 var(--sp-5);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.toolbar-title {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: var(--fs-lg);
+  color: var(--text);
+  white-space: nowrap;
+}
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
 }
 
 /* ─── BUTTONS ─── */
@@ -150,9 +208,13 @@ button {
   border: none;
   cursor: pointer;
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: var(--fs-base);
   font-weight: 500;
   transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 .btn-primary { background: var(--accent); color: #111; padding: 8px 16px; }
 .btn-primary:hover { background: #f0b85a; }
@@ -165,7 +227,7 @@ button {
 .btn-ghost:hover { color: var(--text); background: var(--surface2); }
 .btn-icon {
   background: var(--surface2); color: var(--text-dim); padding: 8px;
-  border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px;
 }
 .btn-icon:hover { color: var(--text); border-color: var(--border-light); }
@@ -176,7 +238,55 @@ button {
   border: 1px solid var(--danger);
 }
 .btn-danger-ghost:hover { background: var(--danger); color: white; }
-.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-sm { padding: 5px 10px; font-size: var(--fs-sm); }
+
+/* Toggle-style icon buttons (pitch preserve, snap-to-beat, star/pin, etc.) */
+.toggle-btn { opacity: 0.55; }
+.toggle-btn:hover { opacity: 0.85; }
+.toggle-btn.active { opacity: 1; color: var(--accent); border-color: var(--accent); }
+
+/* ─── STATES (DS-08): focus rings, unified hovers, form controls ─── */
+:focus { outline: none; }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+.tab-nav button:focus-visible,
+.move-card:focus-visible,
+.palette-card:focus-visible,
+.bar-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Native form controls, themed consistently */
+select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  padding: 6px 30px 6px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8580' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+select:hover { border-color: var(--border-light); }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+
+input[type=checkbox] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+}
 
 /* ─── LAYOUT ─── */
 .app-body {
@@ -194,13 +304,7 @@ button {
 
 /* ─── LIBRARY ─── */
 .library-toolbar {
-  display: flex;
-  gap: 8px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
 }
 .library-toolbar input[type=search],
 .library-toolbar select {
@@ -210,14 +314,14 @@ button {
   padding: 6px 12px;
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .library-toolbar input[type=search] { min-width: 200px; }
 .library-toolbar input[type=search]:focus, .library-toolbar select:focus {
   outline: none; border-color: var(--accent);
 }
 .library-toolbar label {
-  font-size: 12px; color: var(--text-dim);
+  font-size: var(--fs-sm); color: var(--text-dim);
   display: flex; gap: 6px; align-items: center; cursor: pointer;
 }
 .library-body {
@@ -234,12 +338,12 @@ button {
 .library-section-header h2 {
   font-family: 'Instrument Serif', serif;
   font-weight: 400;
-  font-size: 22px;
+  font-size: var(--fs-display);
   color: var(--text);
 }
 .library-section-header .count {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
   margin-left: 8px;
 }
@@ -299,9 +403,9 @@ button {
   text-transform: uppercase; letter-spacing: 0.5px;
 }
 .move-card-body { padding: 10px 12px; flex: 1; }
-.move-card-body h4 { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+.move-card-body h4 { font-size: var(--fs-base); font-weight: 600; margin-bottom: 3px; }
 .move-card-body .meta {
-  font-size: 11px; color: var(--text-muted);
+  font-size: var(--fs-xs); color: var(--text-muted);
   font-family: 'JetBrains Mono', monospace;
 }
 .move-card-actions {
@@ -309,17 +413,7 @@ button {
   border-top: 1px solid var(--border);
   background: var(--surface2);
 }
-.move-card-actions button { flex: 1; font-size: 11px; padding: 4px 6px; }
-.empty-state-block {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--text-muted);
-  font-size: 13px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
-}
-
+.move-card-actions button { flex: 1; font-size: var(--fs-xs); padding: 4px 6px; }
 /* Video list (inside library) */
 .video-row {
   display: flex;
@@ -341,31 +435,22 @@ button {
 }
 .video-row .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .video-row .info { flex: 1; min-width: 0; }
-.video-row .info h5 { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.video-row .info .meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.video-row .info h5 { font-size: var(--fs-base); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-row .info .meta { font-size: var(--fs-xs); color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
 
 /* ─── CAPTURE ─── */
-.capture-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex-shrink: 0;
-}
 .capture-banner .current-label {
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .capture-banner .current-name {
   font-family: 'Instrument Serif', serif;
-  font-size: 18px;
+  font-size: var(--fs-lg);
   color: var(--accent);
 }
-.capture-banner .unsaved { color: var(--danger); font-size: 11px; margin-left: 4px; }
+.capture-banner .unsaved { color: var(--danger); font-size: var(--fs-xs); margin-left: 4px; }
 .capture-body {
   display: grid;
   grid-template-columns: var(--capture-left, 50%) 6px 1fr;
@@ -386,16 +471,32 @@ button {
 .capture-splitter:hover, .capture-splitter.dragging { background: var(--accent); }
 body.col-resizing { cursor: col-resize; user-select: none; }
 
+/* ─── DS-08: shared empty-state component (icon + serif headline + hint + action) ─── */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  gap: 16px;
+  gap: var(--sp-3);
+  padding: 40px var(--sp-5);
   color: var(--text-dim);
   text-align: center;
 }
+.empty-state.fill { height: 100%; }
+.empty-state.in-grid {
+  grid-column: 1 / -1;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+.empty-state .icon { color: var(--text-muted); opacity: 0.55; }
+.empty-state h3 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: var(--fs-display);
+  color: var(--text);
+}
+.empty-state p { font-size: var(--fs-base); color: var(--text-dim); max-width: 360px; }
+.empty-state .hint { font-size: var(--fs-xs); color: var(--text-muted); }
 .drop-zone {
   border: 2px dashed var(--border);
   border-radius: var(--radius-lg);
@@ -404,6 +505,14 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   cursor: pointer;
   transition: all 0.2s;
 }
+.drop-zone h3 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: var(--fs-display);
+  color: var(--text);
+  margin-bottom: var(--sp-2);
+}
+.drop-zone p { font-size: var(--fs-base); color: var(--text-dim); }
 .drop-zone:hover, .drop-zone.dragover {
   border-color: var(--accent);
   background: var(--accent-glow);
@@ -413,8 +522,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .video-container video { width: 100%; display: block; max-height: 50vh; object-fit: contain; background: #000; }
 .video-controls {
   display: flex; flex-direction: column; gap: 8px;
-  padding: 12px 16px; background: var(--surface);
-  border: 1px solid var(--border); border-top: none;
+  padding: 12px 16px; background: var(--surface2);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 .video-timeline {
@@ -435,14 +543,14 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 }
 .control-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
 .playback-row .playback-group { flex-wrap: nowrap; }
-.aux-row { font-size: 11px; }
+.aux-row { font-size: var(--fs-xs); }
 .time-display {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px; color: var(--text-dim); min-width: 120px;
+  font-size: var(--fs-sm); color: var(--text-dim); min-width: 120px;
 }
 .speed-badge {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px; padding: 2px 6px;
+  font-size: var(--fs-xs); padding: 2px 6px;
   border-radius: 4px; background: var(--surface3); color: var(--text-dim);
 }
 .fps-badge {
@@ -498,7 +606,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 6px 16px;
   background: var(--surface2);
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: var(--fs-base);
   border-radius: 0;
 }
 .style-toggle button.active-salsa { background: var(--salsa); color: white; }
@@ -516,7 +624,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .move-name-input:focus { outline: none; border-color: var(--accent); }
 .template-toggle {
   display: flex; gap: 6px; align-items: center;
-  font-size: 12px; color: var(--text-dim);
+  font-size: var(--fs-sm); color: var(--text-dim);
   padding: 6px 10px;
   background: var(--surface2);
   border: 1px solid var(--border);
@@ -534,7 +642,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 6px 14px;
   background: transparent;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: var(--fs-base);
   border-radius: var(--radius) var(--radius) 0 0;
   border-bottom: 2px solid transparent;
 }
@@ -591,7 +699,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .step-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .step-thumb .capture-hint {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--fs-xs);
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .step-thumb .capture-hint svg { width: 20px; height: 20px; }
@@ -616,23 +724,22 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   width: 22px; height: 22px;
   background: rgba(0,0,0,0.7);
   color: white; border-radius: 50%;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   display: flex; align-items: center; justify-content: center;
 }
 .step-actions { display: flex; gap: 4px; padding: 6px 8px; }
-.step-actions button { flex: 1; font-size: 11px; padding: 4px; }
+.step-actions button { flex: 1; font-size: var(--fs-xs); padding: 4px; }
 .step-note { border-top: 1px solid var(--border); padding: 6px 8px; }
 .step-note textarea {
   width: 100%; background: transparent; border: none;
   color: var(--text-dim);
   font-family: 'DM Sans', sans-serif;
-  font-size: 11px; resize: none; outline: none; min-height: 36px;
+  font-size: var(--fs-xs); resize: none; outline: none; min-height: 36px;
 }
 .step-note textarea::placeholder { color: var(--text-muted); }
 
 .metadata-section {
   margin-bottom: 12px;
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -644,7 +751,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   user-select: none;
 }
 .meta-header h3 {
-  font-size: 13px; font-weight: 600;
+  font-size: var(--fs-base); font-weight: 600;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -662,7 +769,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .meta-field { display: flex; flex-direction: column; gap: 3px; }
 .meta-field.full { grid-column: 1 / -1; }
 .meta-field label {
-  font-size: 11px; color: var(--text-muted);
+  font-size: var(--fs-xs); color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.5px;
 }
 .meta-field input, .meta-field select, .meta-field textarea {
@@ -672,7 +779,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 6px 10px;
   color: var(--text);
   font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .meta-field input:focus, .meta-field select:focus, .meta-field textarea:focus {
   outline: none; border-color: var(--accent);
@@ -692,7 +799,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   gap: 12px;
   flex-wrap: wrap;
 }
-.export-stats { font-size: 12px; color: var(--text-dim); }
+.export-stats { font-size: var(--fs-sm); color: var(--text-dim); }
 .export-stats strong { color: var(--text); }
 
 /* ─── CHOREOGRAPHY ─── */
@@ -719,7 +826,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .choreo-palette h3 {
   font-family: 'Instrument Serif', serif;
   font-weight: 400;
-  font-size: 18px;
+  font-size: var(--fs-lg);
   color: var(--text);
 }
 .palette-filters {
@@ -736,7 +843,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 5px 10px;
   color: var(--text);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 .palette-filters input:focus, .palette-filters select:focus {
   outline: none; border-color: var(--accent);
@@ -771,9 +878,9 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   display: flex; align-items: center; justify-content: center;
 }
 .palette-card .thumb img { width: 100%; height: 100%; object-fit: cover; }
-.palette-card .thumb .placeholder { font-size: 18px; color: var(--text-muted); opacity: 0.5; }
+.palette-card .thumb .placeholder { font-size: var(--fs-lg); color: var(--text-muted); opacity: 0.5; }
 .palette-card .info { flex: 1; min-width: 0; }
-.palette-card .info h5 { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-card .info h5 { font-size: var(--fs-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-card .info .tag {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px; color: var(--text-muted);
@@ -787,13 +894,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   overflow: hidden;
 }
 .choreo-toolbar {
-  display: flex;
-  gap: 8px;
-  padding: 10px 20px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex-wrap: wrap;
-  align-items: center;
+  flex-wrap: nowrap;
 }
 .choreo-toolbar input[type=text],
 .choreo-toolbar input[type=number],
@@ -804,11 +905,11 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 6px 10px;
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .choreo-toolbar input[type=number] { width: 70px; }
 .choreo-toolbar label {
-  font-size: 11px; color: var(--text-muted);
+  font-size: var(--fs-xs); color: var(--text-muted);
   display: flex; gap: 4px; align-items: center;
   text-transform: uppercase; letter-spacing: 0.5px;
 }
@@ -844,7 +945,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .bar-slot-header {
   display: flex; align-items: center; justify-content: space-between;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 .bar-slot-header .bar-num { color: var(--accent); font-weight: 700; }
@@ -852,14 +953,14 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .bar-slot-actions { display: flex; gap: 2px; }
 .bar-icon-btn {
   background: transparent; color: var(--text-muted);
-  padding: 2px 6px; font-size: 11px; border: none; cursor: pointer;
+  padding: 2px 6px; font-size: var(--fs-xs); border: none; cursor: pointer;
 }
 .bar-icon-btn:hover { color: var(--accent); }
 .bar-name-input {
   width: 100%; padding: 4px 6px;
   background: var(--surface2); border: 1px solid var(--border);
   border-radius: 4px; color: var(--text);
-  font-size: 11px; font-family: inherit;
+  font-size: var(--fs-xs); font-family: inherit;
   outline: none;
 }
 .bar-name-input:focus { border-color: var(--accent-dim); }
@@ -872,7 +973,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   display: flex;
   gap: 3px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .bar-slot-counts .count {
   flex: 1;
@@ -905,7 +1006,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .bar-slot .move-chip .thumb .placeholder { font-size: 14px; color: var(--text-muted); opacity: 0.5; }
 .bar-slot .move-chip .name {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -914,7 +1015,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .bar-slot-empty {
   flex: 1;
   display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: var(--text-muted);
+  font-size: var(--fs-xs); color: var(--text-muted);
   padding: 14px 0;
   text-align: center;
 }
@@ -924,7 +1025,6 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   align-items: flex-start;
   padding: 12px;
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
 }
 .choreo-player video {
@@ -935,7 +1035,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 }
 .choreo-player .player-info {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
@@ -965,10 +1065,11 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   color: white;
   padding: 10px 20px;
   border-radius: var(--radius);
-  font-size: 13px; font-weight: 500;
+  font-size: var(--fs-base); font-weight: 500;
   z-index: 100;
   transition: transform 0.3s ease;
   pointer-events: none;
+  box-shadow: var(--shadow-lg);
 }
 .toast.show { transform: translateX(-50%) translateY(0); }
 .toast.error { background: var(--danger); }
@@ -1011,19 +1112,20 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   width: 90%;
   max-height: 80vh;
   overflow-y: auto;
+  box-shadow: var(--shadow-lg);
 }
 .modal-box h2 {
   font-family: 'Instrument Serif', serif;
   font-weight: 400;
   margin-bottom: 14px;
   color: var(--accent);
-  font-size: 22px;
+  font-size: var(--fs-display);
 }
 .modal-box .modal-row {
   display: flex;
   justify-content: space-between;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: var(--fs-base);
   border-bottom: 1px solid var(--border);
 }
 .modal-box .modal-row:last-child { border: none; }
@@ -1031,7 +1133,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   font-family: 'JetBrains Mono', monospace;
   background: var(--surface3);
   padding: 2px 8px; border-radius: 4px;
-  font-size: 12px; color: var(--accent);
+  font-size: var(--fs-sm); color: var(--accent);
 }
 .choreo-item {
   display: flex; gap: 10px; align-items: center;
@@ -1041,8 +1143,8 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   margin-bottom: 6px;
 }
 .choreo-item .info { flex: 1; }
-.choreo-item .info h5 { font-size: 13px; font-weight: 500; }
-.choreo-item .info .meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.choreo-item .info h5 { font-size: var(--fs-base); font-weight: 500; }
+.choreo-item .info .meta { font-size: var(--fs-xs); color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
 
 /* ─── PHOTOREEL (DS-06) ─── */
 #photoreelView {
@@ -1064,7 +1166,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 }
 .photoreel-toolbar button {
   font-family: 'DM Sans', sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-base);
   padding: 8px 16px;
   border-radius: 6px;
   border: 1px solid #1a1611;
@@ -1088,13 +1190,13 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   display: flex; align-items: center; gap: 16px;
   margin-top: 8px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: var(--fs-sm);
   color: #4a453f;
 }
 .photoreel-style-badge {
   font-family: 'DM Sans', sans-serif;
   text-transform: uppercase; letter-spacing: 0.06em;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   padding: 3px 10px;
   border-radius: 12px;
   color: #fff;
@@ -1144,7 +1246,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .photoreel-empty-bar {
   border: 1px dashed #b5aea1; border-radius: 6px;
   padding: 18px; text-align: center;
-  font-style: italic; color: #8a8378; font-size: 13px;
+  font-style: italic; color: #8a8378; font-size: var(--fs-base);
 }
 
 @media print {
@@ -1169,9 +1271,67 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   .capture-splitter { display: none; }
   .choreo-layout { grid-template-columns: 220px 1fr; }
 }
+
+/* ─── DS-08: type/color utility classes (replace inline style= font-size/color) ─── */
+.text-xs { font-size: var(--fs-xs); }
+.text-sm { font-size: var(--fs-sm); }
+.text-base { font-size: var(--fs-base); }
+.text-lg { font-size: var(--fs-lg); }
+.text-dim { color: var(--text-dim); }
+.text-muted { color: var(--text-muted); }
+.text-accent { color: var(--accent); }
+.text-danger { color: var(--danger); }
+.flex-1 { flex: 1; }
+.block { display: block; }
+.mt-1 { margin-top: var(--sp-1); }
+.mt-2 { margin-top: var(--sp-2); }
+.mt-3 { margin-top: var(--sp-3); }
+.mt-4 { margin-top: var(--sp-4); }
+.mt-5 { margin-top: var(--sp-5); }
+.mb-2 { margin-bottom: var(--sp-2); }
+.mb-3 { margin-bottom: var(--sp-3); }
+.mb-4 { margin-bottom: var(--sp-4); }
+.ml-2 { margin-left: var(--sp-2); }
+.text-right { text-align: right; }
 </style>
 </head>
 <body>
+
+<!-- DS-08: shared icon sprite. Monoline 1.5px stroke, 24x24 viewBox, matches the
+     existing drop-zone SVG style. Symbols carry no stroke/fill so they inherit
+     from the consuming <svg class="icon"> (see .icon rule in <style>); filled
+     glyphs (play/pause/stop/star-filled) set fill="currentColor" directly. -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-frame-step" viewBox="0 0 24 24"><path d="M8 5l8 7-8 7V5z"/><path d="M18 5v14" stroke-linecap="round"/></symbol>
+  <symbol id="i-skip10" viewBox="0 0 24 24"><path d="M4 6l7 6-7 6V6z"/><path d="M13 6l7 6-7 6V6z"/></symbol>
+  <symbol id="i-fine-step" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-volume-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 010 7M19.5 6a9 9 0 010 12" stroke-linecap="round"/></symbol>
+  <symbol id="i-volume-low" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" stroke-linejoin="round"/><path d="M16.5 9.5a3.5 3.5 0 010 5" stroke-linecap="round"/></symbol>
+  <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" stroke-linejoin="round"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke-linecap="round"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4z" stroke-linejoin="round"/><path d="M8 4v6h8V4" stroke-linejoin="round"/><path d="M8 14h8v6H8v-6z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m3 0l-1 13a1 1 0 01-1 .9H8a1 1 0 01-1-.9L6 7h12z" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke-linecap="round"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9M8 13l4-4 4 4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5-9-5z" stroke-linejoin="round"/><path d="M3 8v9l9 5 9-5V8" stroke-linejoin="round"/><path d="M12 13v9" stroke-linecap="round"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V4h12v5" stroke-linejoin="round"/><rect x="4" y="9" width="16" height="8" rx="1" stroke-linejoin="round"/><path d="M6 14h12v6H6v-6z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link-out" viewBox="0 0 24 24"><path d="M10 6H5a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1v-5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4h6v6M20 4l-9 9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2" stroke-linejoin="round"/><path d="M16 10l6-3v10l-6-3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5" stroke-linejoin="round"/><path d="M3 8h18M3 16h18M8 4v16M16 4v16" /></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0113.66-5.66M20 12a8 8 0 01-13.66 5.66" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 011-1h5l2 2h9a1 1 0 011 1v11a1 1 0 01-1 1H4a1 1 0 01-1-1V6z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.8l6-.7L12 3.5z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star-filled" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.6 6 .7-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.8l6-.7L12 3.5z" fill="currentColor" stroke="none" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1-4.2L15.6 5.2a1.5 1.5 0 012.1 0l1.1 1.1a1.5 1.5 0 010 2.1L8.2 19l-4.2 1z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="1.5" stroke-linejoin="round"/><path d="M5.5 10h.01M9 10h.01M12.5 10h.01M16 10h.01M19 10h.01M6.5 13.5h11" stroke-linecap="round"/></symbol>
+</svg>
 
 <!-- HEADER -->
 <header class="app-header">
@@ -1184,15 +1344,15 @@ body.col-resizing { cursor: col-resize; user-select: none; }
     <h1>Dance Step <span>Studio</span><em>Pro</em></h1>
   </div>
   <nav class="tab-nav">
-    <button data-tab="library" class="active" onclick="switchTab('library')">📚 Library</button>
-    <button data-tab="capture" onclick="switchTab('capture')">🎥 Capture</button>
-    <button data-tab="choreo" onclick="switchTab('choreo')">🎶 Choreography</button>
+    <button data-tab="library" class="active" onclick="switchTab('library')"><svg class="icon"><use href="#i-folder"/></svg>Library</button>
+    <button data-tab="capture" onclick="switchTab('capture')"><svg class="icon"><use href="#i-camera"/></svg>Capture</button>
+    <button data-tab="choreo" onclick="switchTab('choreo')"><svg class="icon"><use href="#i-music"/></svg>Choreography</button>
   </nav>
   <div class="header-actions">
     <span class="quota-meter" id="quotaMeter" title="Storage used">—</span>
-    <button class="btn-ghost" onclick="showShortcuts()" title="Keyboard shortcuts">⌨</button>
-    <button class="btn-secondary btn-sm" onclick="exportDatabaseBackup()" title="Export full database as JSON">↓ Backup</button>
-    <button class="btn-secondary btn-sm" onclick="document.getElementById('backupInput').click()" title="Restore from backup">↑ Restore</button>
+    <button class="btn-ghost" onclick="showShortcuts()" title="Keyboard shortcuts"><svg class="icon"><use href="#i-keyboard"/></svg><span class="visually-hidden">Keyboard shortcuts</span></button>
+    <button class="btn-secondary btn-sm" onclick="exportDatabaseBackup()" title="Export full database as JSON"><svg class="icon"><use href="#i-export"/></svg>Backup</button>
+    <button class="btn-secondary btn-sm" onclick="document.getElementById('backupInput').click()" title="Restore from backup"><svg class="icon"><use href="#i-upload"/></svg>Restore</button>
     <input type="file" id="backupInput" accept=".json" hidden onchange="importDatabaseBackup(event)">
   </div>
 </header>
@@ -1202,7 +1362,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 
   <!-- ═══════════════ LIBRARY TAB ═══════════════ -->
   <section class="tab-panel active" id="tab-library">
-    <div class="library-toolbar">
+    <div class="library-toolbar toolbar">
       <input type="search" id="libSearch" placeholder="Search moves…" oninput="renderLibrary()">
       <select id="libStyle" onchange="renderLibrary()">
         <option value="">All styles</option>
@@ -1227,12 +1387,12 @@ body.col-resizing { cursor: col-resize; user-select: none; }
         <option value="name_asc">Name A→Z</option>
         <option value="family">By family</option>
       </select>
-      <div style="flex:1"></div>
+      <div class="flex-1"></div>
       <button class="btn-primary" onclick="openCaptureNew()">+ New Move</button>
       <button class="btn-secondary" onclick="seedTemplates()">+ Seed Templates</button>
       <button class="btn-secondary" onclick="document.getElementById('batchVideoInput').click()">+ Import Videos</button>
       <input type="file" id="batchVideoInput" accept="video/*" multiple hidden onchange="batchImportVideos(event)">
-      <button class="btn-secondary" onclick="showUrlImport()">🔗 Import from URL</button>
+      <button class="btn-secondary" onclick="showUrlImport()"><svg class="icon"><use href="#i-link-out"/></svg>Import from URL</button>
       <button class="btn-danger-ghost" onclick="clearLibrary()">Clear library</button>
     </div>
     <div class="library-body">
@@ -1251,32 +1411,32 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 
   <!-- ═══════════════ CAPTURE TAB ═══════════════ -->
   <section class="tab-panel" id="tab-capture">
-    <div class="capture-banner">
+    <div class="capture-banner toolbar">
       <span class="current-label">Editing:</span>
       <span class="current-name" id="currentMoveLabel">— new move —</span>
       <span class="unsaved" id="unsavedIndicator" style="display:none">● unsaved</span>
-      <div style="flex:1"></div>
+      <div class="flex-1"></div>
       <button class="btn-secondary btn-sm" onclick="openCaptureNew()">+ New</button>
       <button class="btn-secondary btn-sm" onclick="clearCaptureForm()">Clear form</button>
-      <button class="btn-secondary btn-sm" onclick="deleteCurrentMove()" id="deleteMoveBtn" style="display:none">🗑 Delete</button>
-      <button class="btn-primary btn-sm" onclick="saveCurrentMove()">💾 Save to Library</button>
-      <button class="btn-secondary btn-sm" onclick="exportObsidianMd()">📝 .md</button>
-      <button class="btn-secondary btn-sm" onclick="exportObsidianZip()">📦 .zip</button>
+      <button class="btn-secondary btn-sm" onclick="deleteCurrentMove()" id="deleteMoveBtn" style="display:none"><svg class="icon"><use href="#i-trash"/></svg>Delete</button>
+      <button class="btn-primary btn-sm" onclick="saveCurrentMove()"><svg class="icon"><use href="#i-save"/></svg>Save to Library</button>
+      <button class="btn-secondary btn-sm" onclick="exportObsidianMd()"><svg class="icon"><use href="#i-export"/></svg>.md</button>
+      <button class="btn-secondary btn-sm" onclick="exportObsidianZip()"><svg class="icon"><use href="#i-zip"/></svg>.zip</button>
     </div>
     <div class="capture-body">
       <!-- LEFT: VIDEO -->
       <div class="panel panel-left" id="videoPanel">
-        <div id="emptyState" class="empty-state">
+        <div id="emptyState" class="empty-state fill">
           <div class="drop-zone" id="dropZone" onclick="document.getElementById('videoInput').click()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--text-muted)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-muted" style="width:40px; height:40px; margin:0 auto 12px; display:block">
               <rect x="2" y="4" width="20" height="16" rx="2"/>
               <polygon points="10,9 16,12 10,15" fill="currentColor" opacity="0.3"/>
             </svg>
             <h3>Drop a dance video here</h3>
             <p>or click to browse. Saved to your library.</p>
-            <p style="margin-top:4px"><a href="#" class="url-import-link" onclick="event.stopPropagation();showUrlImport();return false" style="font-size:11px;color:var(--accent)">or import from a URL ↗</a></p>
+            <p style="margin-top:4px"><a href="#" class="url-import-link text-xs text-accent" onclick="event.stopPropagation();showUrlImport();return false">or import from a URL ↗</a></p>
             <input type="file" id="videoInput" accept="video/*" hidden onchange="loadVideoFile(event)">
-            <p style="margin-top:12px;font-size:11px;color:var(--text-muted)">
+            <p class="text-xs text-muted" style="margin-top:12px">
               Or pick a video already in your library:
             </p>
             <select id="existingVideoPicker" style="margin-top:8px;width:100%;max-width:280px" onchange="attachExistingVideo(this.value)"><option value="">— none —</option></select>
@@ -1295,19 +1455,19 @@ body.col-resizing { cursor: col-resize; user-select: none; }
             </div>
             <div class="control-row playback-row">
               <div class="control-group playback-group">
-                <button class="btn-icon" onclick="skipFrames(-10)" title="Back 10 frames">⏪</button>
-                <button class="btn-icon" onclick="skipFrames(-1)" title="Previous frame (← / A)">◀</button>
+                <button class="btn-icon" onclick="skipFrames(-10)" title="Back 10 frames"><svg class="icon icon-flip"><use href="#i-skip10"/></svg><span class="visually-hidden">Back 10 frames</span></button>
+                <button class="btn-icon" onclick="skipFrames(-1)" title="Previous frame (← / A)"><svg class="icon icon-flip"><use href="#i-frame-step"/></svg><span class="visually-hidden">Previous frame</span></button>
                 <button class="btn-icon" onclick="fineStep(-1)" title="Fine step back (,)">⟨</button>
-                <button class="btn-icon" id="playBtn" onclick="togglePlay()" title="Play/Pause (Space)">▶</button>
+                <button class="btn-icon" id="playBtn" onclick="togglePlay()" title="Play/Pause (Space)"><svg class="icon"><use href="#i-play"/></svg><span class="visually-hidden">Play/Pause</span></button>
                 <button class="btn-icon" onclick="fineStep(1)" title="Fine step forward (.)">⟩</button>
-                <button class="btn-icon" onclick="skipFrames(1)" title="Next frame (→ / S)">▶</button>
-                <button class="btn-icon" onclick="skipFrames(10)" title="Forward 10 frames">⏩</button>
+                <button class="btn-icon" onclick="skipFrames(1)" title="Next frame (→ / S)"><svg class="icon"><use href="#i-frame-step"/></svg><span class="visually-hidden">Next frame</span></button>
+                <button class="btn-icon" onclick="skipFrames(10)" title="Forward 10 frames"><svg class="icon"><use href="#i-skip10"/></svg><span class="visually-hidden">Forward 10 frames</span></button>
               </div>
               <span class="time-display" id="timeDisplay">0:00.000 / 0:00</span>
             </div>
             <div class="control-row aux-row">
               <div class="control-group">
-                <button class="btn-icon" id="muteBtn" onclick="toggleMute()" title="Mute / unmute (M)">🔊</button>
+                <button class="btn-icon" id="muteBtn" onclick="toggleMute()" title="Mute / unmute (M)"><svg class="icon"><use href="#i-volume-on"/></svg><span class="visually-hidden">Mute / unmute</span></button>
                 <input type="range" class="volume-slider" id="volume" min="0" max="1" step="0.01" value="1" oninput="setVolume(this.value)" title="Volume">
                 <span class="fps-badge" id="fpsBadge" title="Video frame rate — click to override" onclick="openFpsOverrideInput()">~30fps</span>
               </div>
@@ -1315,21 +1475,21 @@ body.col-resizing { cursor: col-resize; user-select: none; }
                 <button class="btn-ghost btn-sm" onclick="changeSpeed(-0.25)">−</button>
                 <span class="speed-badge" id="speedBadge">1.0×</span>
                 <button class="btn-ghost btn-sm" onclick="changeSpeed(0.25)">+</button>
-                <button class="btn-ghost btn-sm" id="pitchBtn" onclick="togglePreservePitch()" title="Preserve pitch when slowed down">♪</button>
+                <button class="btn-ghost btn-sm" id="pitchBtn" onclick="togglePreservePitch()" title="Preserve pitch when slowed down"><svg class="icon"><use href="#i-music"/></svg><span class="visually-hidden">Preserve pitch</span></button>
                 <button class="btn-secondary btn-sm" onclick="document.getElementById('videoInput2').click()" style="margin-left:8px">Change Video</button>
                 <input type="file" id="videoInput2" accept="video/*" hidden onchange="loadVideoFile(event)">
               </div>
             </div>
             <div class="control-row aux-row" id="beatRow">
               <div class="control-group">
-                <button class="btn-secondary btn-sm" id="analyzeAudioBtn" onclick="analyzeCurrentVideoAudio()" title="Detect BPM and beat positions from this video's audio">♫ Analyze audio</button>
+                <button class="btn-secondary btn-sm" id="analyzeAudioBtn" onclick="analyzeCurrentVideoAudio()" title="Detect BPM and beat positions from this video's audio"><svg class="icon"><use href="#i-target"/></svg>Analyze audio</button>
                 <span class="fps-badge" id="audioAnalysisStatus" style="display:none"></span>
                 <span class="fps-badge" id="bpmBadge" style="display:none"></span>
                 <button class="btn-ghost btn-sm" id="bpmHalfBtn" style="display:none" onclick="adjustAnalysisBpm(0.5)" title="Halve BPM (octave correction)">÷2</button>
                 <button class="btn-ghost btn-sm" id="bpmDoubleBtn" style="display:none" onclick="adjustAnalysisBpm(2)" title="Double BPM (octave correction)">×2</button>
               </div>
               <div class="control-group">
-                <button class="btn-ghost btn-sm" id="snapBeatBtn" onclick="toggleSnapToBeat()" title="Snap scrubbing and frame-stepping to the nearest detected beat">⇥ beats</button>
+                <button class="btn-ghost btn-sm" id="snapBeatBtn" onclick="toggleSnapToBeat()" title="Snap scrubbing and frame-stepping to the nearest detected beat"><svg class="icon"><use href="#i-list"/></svg>beats</button>
                 <button class="btn-secondary btn-sm" id="suggestCountsBtn" style="display:none" onclick="suggestCountsClick()" title="Step the playhead through counts using detected beats">Suggest counts</button>
               </div>
             </div>
@@ -1337,8 +1497,8 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 
           <div style="margin-top:16px">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-              <span style="font-size:13px;color:var(--text-dim)">Select a step, then press <span class="modal-key">C</span> to capture</span>
-              <span style="font-size:12px;color:var(--text-muted)" id="selectedStepLabel">No step selected</span>
+              <span class="text-base text-dim">Select a step, then press <span class="modal-key">C</span> to capture</span>
+              <span class="text-sm text-muted" id="selectedStepLabel">No step selected</span>
             </div>
             <div class="step-grid" id="quickStepBar"></div>
           </div>
@@ -1364,7 +1524,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
           <div class="rhythm-tabs" id="rhythmTabs"></div>
           <div style="display:flex;gap:4px">
             <button class="btn-ghost btn-sm" onclick="addRhythmSet()">+ Set</button>
-            <button class="btn-ghost btn-sm" onclick="removeRhythmSet()" id="removeSetBtn" style="color:var(--danger)">− Set</button>
+            <button class="btn-ghost btn-sm text-danger" onclick="removeRhythmSet()" id="removeSetBtn">− Set</button>
           </div>
         </div>
 
@@ -1495,7 +1655,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
       <aside class="choreo-palette">
         <div class="palette-header">
           <h3>Palette</h3>
-          <span style="font-size:11px;color:var(--text-muted)">drag →</span>
+          <span class="text-xs text-muted">drag →</span>
         </div>
         <div class="palette-filters">
           <input type="search" id="palSearch" placeholder="Search moves…" oninput="renderPalette()">
@@ -1515,26 +1675,26 @@ body.col-resizing { cursor: col-resize; user-select: none; }
         <div class="palette-cards" id="paletteCards"></div>
       </aside>
       <main class="choreo-board">
-        <div class="choreo-toolbar">
+        <div class="choreo-toolbar toolbar">
           <input type="text" id="choreoName" placeholder="Choreography name" style="min-width:200px" oninput="markChoreoUnsaved()">
           <div class="style-toggle">
             <button onclick="setChoreoStyle('salsa')" id="cBtnSalsa" class="active-salsa">Salsa</button>
             <button onclick="setChoreoStyle('bachata')" id="cBtnBachata">Bachata</button>
           </div>
           <label>BPM <input type="number" id="choreoBpm" value="180" min="40" max="260" onchange="markChoreoUnsaved()"></label>
-          <button class="btn-ghost btn-sm" id="choreoBpmFromVideoBtn" onclick="fillChoreoBpmFromVideo()" title="Fill BPM from the first bar's analyzed video">♫ from video</button>
+          <button class="btn-ghost btn-sm" id="choreoBpmFromVideoBtn" onclick="fillChoreoBpmFromVideo()" title="Fill BPM from the first bar's analyzed video"><svg class="icon"><use href="#i-music"/></svg>from video</button>
           <label><input type="checkbox" id="choreoLoop"> loop</label>
           <label><input type="checkbox" id="choreoClick"> metronome</label>
-          <button class="btn-primary btn-sm" onclick="playChoreo()" id="playChoreoBtn">▶ Play</button>
-          <button class="btn-secondary btn-sm" onclick="stopChoreo()">■ Stop</button>
-          <div style="flex:1"></div>
+          <button class="btn-primary btn-sm" onclick="playChoreo()" id="playChoreoBtn"><svg class="icon"><use href="#i-play"/></svg><span class="btnlabel">Play</span></button>
+          <button class="btn-secondary btn-sm" onclick="stopChoreo()"><svg class="icon"><use href="#i-stop"/></svg>Stop</button>
+          <div class="flex-1"></div>
           <button class="btn-secondary btn-sm" onclick="addBar()">+ Bar</button>
           <button class="btn-secondary btn-sm" onclick="removeBar()">− Bar</button>
           <button class="btn-danger-ghost btn-sm" onclick="clearChoreoBars()">Clear bars</button>
-          <button class="btn-secondary btn-sm" onclick="newChoreo()">✱ New</button>
-          <button class="btn-secondary btn-sm" onclick="openChoreoList()">☰ Load</button>
-          <button class="btn-secondary btn-sm" onclick="showPhotoreel()">🖨 Photoreel</button>
-          <button class="btn-primary btn-sm" onclick="saveCurrentChoreo()">💾 Save</button>
+          <button class="btn-secondary btn-sm" onclick="newChoreo()"><svg class="icon"><use href="#i-plus"/></svg>New</button>
+          <button class="btn-secondary btn-sm" onclick="openChoreoList()"><svg class="icon"><use href="#i-list"/></svg>Load</button>
+          <button class="btn-secondary btn-sm" onclick="showPhotoreel()"><svg class="icon"><use href="#i-print"/></svg>Photoreel</button>
+          <button class="btn-primary btn-sm" onclick="saveCurrentChoreo()"><svg class="icon"><use href="#i-save"/></svg>Save</button>
         </div>
         <div class="choreo-main">
           <div class="bar-strip" id="barStrip"></div>
@@ -1590,7 +1750,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 <div class="modal-overlay" id="setChooserOverlay" onclick="hideSetChooser()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <h2 id="setChooserTitle">Pick a set</h2>
-    <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Drop the whole move as consecutive bars, or pick a single set for this bar.</p>
+    <p class="text-sm text-muted" style="margin-bottom:10px">Drop the whole move as consecutive bars, or pick a single set for this bar.</p>
     <div id="setChooserBody" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
     <div style="text-align:right"><button class="btn-secondary" onclick="hideSetChooser()">Cancel</button></div>
   </div>
@@ -1600,7 +1760,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 <div class="modal-overlay" id="urlImportOverlay" onclick="hideUrlImport()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <h2>Import from URL</h2>
-    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+    <p class="text-sm text-muted" style="margin-bottom:12px">
       DanceStudio never makes network calls. Run a small downloader script on your machine instead,
       then drag the result back in.
     </p>
@@ -1609,25 +1769,25 @@ body.col-resizing { cursor: col-resize; user-select: none; }
       <input type="text" id="urlImportInput" placeholder="https://www.youtube.com/watch?v=…" oninput="updateUrlImportCommand()" onkeydown="if(event.key==='Escape'){hideUrlImport();}">
     </div>
     <div id="urlImportCommandBlock" style="display:none;margin-bottom:14px">
-      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px">Run this in a terminal:</label>
+      <label class="text-xs text-muted" style="display:block; margin-bottom:4px">Run this in a terminal:</label>
       <div style="display:flex;gap:8px;align-items:center">
-        <code id="urlImportCommand" style="flex:1;font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface3);padding:8px 10px;border-radius:6px;overflow-x:auto;white-space:nowrap;display:block"></code>
+        <code id="urlImportCommand" class="text-sm" style="flex:1; font-family:'JetBrains Mono',monospace; background:var(--surface3); padding:8px 10px; border-radius:6px; overflow-x:auto; white-space:nowrap; display:block"></code>
         <button class="btn-secondary btn-sm" onclick="copyUrlImportCommand()">Copy</button>
       </div>
-      <input type="text" id="urlImportCommandFallback" readonly style="display:none;margin-top:6px;width:100%;font-family:'JetBrains Mono',monospace;font-size:12px">
+      <input type="text" id="urlImportCommandFallback" readonly class="text-sm" style="display:none; margin-top:6px; width:100%; font-family:'JetBrains Mono',monospace">
     </div>
-    <ol style="font-size:12px;color:var(--text-dim);padding-left:18px;margin-bottom:16px">
+    <ol class="text-sm text-dim" style="padding-left:18px; margin-bottom:16px">
       <li>Run the command above (requires <code>yt-dlp</code> on your PATH).</li>
       <li>It saves a <code>.mp4</code> plus a matching <code>.source.json</code> file next to it.</li>
       <li>Drag <strong>both files together</strong> into the Capture tab drop zone.</li>
     </ol>
     <div style="border-top:1px solid var(--border);padding-top:12px">
-      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px">
+      <label class="text-xs text-muted" style="display:block; margin-bottom:4px">
         Or paste the contents of the <code>.source.json</code> sidecar here:
       </label>
-      <textarea id="urlImportJsonPaste" rows="4" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:11px" placeholder='{"sourceUrl": "...", "title": "...", "uploader": "...", "downloadedAt": "..."}' onkeydown="if(event.key==='Escape'){hideUrlImport();}"></textarea>
+      <textarea id="urlImportJsonPaste" rows="4" class="text-xs" style="width:100%; font-family:'JetBrains Mono',monospace" placeholder='{"sourceUrl": "...", "title": "...", "uploader": "...", "downloadedAt": "..."}' onkeydown="if(event.key==='Escape'){hideUrlImport();}"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
-        <span id="urlImportPasteStatus" style="font-size:11px;color:var(--text-muted);flex:1"></span>
+        <span id="urlImportPasteStatus" class="text-xs text-muted flex-1"></span>
         <button class="btn-secondary btn-sm" onclick="useUrlImportPastedMetadata()">Use metadata</button>
       </div>
     </div>
@@ -1638,9 +1798,9 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 <!-- Photoreel overlay (DS-06) -->
 <div id="photoreelView">
   <div class="photoreel-toolbar">
-    <button onclick="printPhotoreel()">🖨 Print</button>
-    <button onclick="exportPhotoreelHtml()">⬇ Export HTML</button>
-    <button class="photoreel-close" onclick="hidePhotoreel()">✕ Close</button>
+    <button onclick="printPhotoreel()"><svg class="icon"><use href="#i-print"/></svg>Print</button>
+    <button onclick="exportPhotoreelHtml()"><svg class="icon"><use href="#i-export"/></svg>Export HTML</button>
+    <button class="photoreel-close" onclick="hidePhotoreel()"><svg class="icon"><use href="#i-close"/></svg>Close</button>
   </div>
   <div id="photoreelContent"></div>
 </div>
@@ -2004,7 +2164,9 @@ async function renderLibrary() {
 
   const grid = document.getElementById('libraryGrid');
   if (!moves.length) {
-    grid.innerHTML = '<div class="empty-state-block">No moves yet. Click <strong>+ New Move</strong> to capture one, or <strong>+ Seed Templates</strong> to add common patterns.</div>';
+    grid.innerHTML = emptyStateHtml('folder', 'No moves yet',
+      'Capture one from a video, or start from a common pattern.',
+      { inGrid: true, action: '<button class="btn-primary btn-sm" onclick="openCaptureNew()"><svg class="icon"><use href="#i-plus"/></svg>New Move</button>' });
   } else {
     grid.innerHTML = moves.map(renderMoveCard).join('');
   }
@@ -2018,7 +2180,9 @@ async function renderLibrary() {
   // Videos list
   const videoList = document.getElementById('videoList');
   if (!state.videosList.length) {
-    videoList.innerHTML = '<div class="empty-state-block">No videos yet. Drop videos in Capture or use <strong>+ Import Videos</strong>.</div>';
+    videoList.innerHTML = emptyStateHtml('film', 'No videos yet',
+      'Drop a video into the Capture tab, or import a batch here.',
+      { action: '<button class="btn-secondary btn-sm" onclick="document.getElementById(\'batchVideoInput\').click()"><svg class="icon"><use href="#i-upload"/></svg>Import Videos</button>' });
   } else {
     videoList.innerHTML = state.videosList
       .slice()
@@ -2036,7 +2200,7 @@ async function renderLibrary() {
             <div class="meta">${sizeMb} MB · ${used} move${used!==1?'s':''} · ${formatDate(v.addedAt)}${sourceLink}</div>
           </div>
           <button class="btn-secondary btn-sm" onclick="openCaptureForNewMoveWithVideo('${v.id}')">+ Move</button>
-          <button class="btn-ghost btn-sm" onclick="deleteVideo('${v.id}')" style="color:var(--danger)">🗑</button>
+          <button class="btn-ghost btn-sm" onclick="deleteVideo('${v.id}')" title="Delete video" style="color:var(--danger)"><svg class="icon"><use href="#i-trash"/></svg><span class="visually-hidden">Delete video</span></button>
         </div>`;
       }).join('');
   }
@@ -2056,9 +2220,9 @@ function renderMoveCard(m) {
       <div class="meta">${m.metadata?.moveFamily || '—'} · ${counts} snap${counts!==1?'s':''} · ${m.rhythmSets.length} set${m.rhythmSets.length!==1?'s':''}</div>
     </div>
     <div class="move-card-actions">
-      <button class="btn-ghost" onclick="editMove('${m.id}')">✎ Edit</button>
-      <button class="btn-ghost" onclick="toggleTemplateFlag('${m.id}')">${m.isTemplate ? '★ Unpin' : '☆ Template'}</button>
-      <button class="btn-ghost" onclick="deleteMove('${m.id}')" style="color:var(--danger)">🗑</button>
+      <button class="btn-ghost" onclick="editMove('${m.id}')"><svg class="icon"><use href="#i-edit"/></svg>Edit</button>
+      <button class="btn-ghost" onclick="toggleTemplateFlag('${m.id}')">${m.isTemplate ? '<svg class="icon"><use href="#i-star-filled"/></svg>Unpin' : '<svg class="icon"><use href="#i-star"/></svg>Template'}</button>
+      <button class="btn-ghost" onclick="deleteMove('${m.id}')" title="Delete move" style="color:var(--danger)"><svg class="icon"><use href="#i-trash"/></svg><span class="visually-hidden">Delete move</span></button>
     </div>
   </div>`;
 }
@@ -2656,7 +2820,8 @@ function updateMuteBtn() {
   const v = videoEl();
   const btn = document.getElementById('muteBtn');
   if (!btn) return;
-  btn.textContent = v.muted ? '🔇' : (v.volume < 0.01 ? '🔈' : (v.volume < 0.5 ? '🔉' : '🔊'));
+  const icon = v.muted ? 'i-volume-off' : (v.volume < 0.5 ? 'i-volume-low' : 'i-volume-on');
+  setIconUse(btn, icon);
 }
 
 function toggleMute() {
@@ -2821,8 +2986,8 @@ function renderStepCards() {
              ${step.snapshots.length > 1 ? `<span class="snapshot-count">${step.currentIdx + 1}/${step.snapshots.length}</span>` : ''}
              <div class="nav-arrows">
                ${step.snapshots.length > 1 ? `
-                 <button onclick="event.stopPropagation();cycleSnap(${s},-1)">◀</button>
-                 <button onclick="event.stopPropagation();cycleSnap(${s},1)">▶</button>
+                 <button onclick="event.stopPropagation();cycleSnap(${s},-1)" title="Previous snapshot"><svg class="icon icon-flip"><use href="#i-frame-step"/></svg><span class="visually-hidden">Previous snapshot</span></button>
+                 <button onclick="event.stopPropagation();cycleSnap(${s},1)" title="Next snapshot"><svg class="icon"><use href="#i-frame-step"/></svg><span class="visually-hidden">Next snapshot</span></button>
                ` : ''}
              </div>`
           : `<div class="capture-hint">
@@ -2834,8 +2999,8 @@ function renderStepCards() {
         <button class="btn-secondary btn-sm" onclick="selectStep(${s})" style="${isSelected ? 'background:var(--accent);color:#111' : ''}">
           ${isSelected ? '● Selected' : 'Select'}
         </button>
-        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="deleteSnap(${s})" style="color:var(--danger)">✕</button>` : ''}
-        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="seekToSnap(${s})" title="Seek video here">⏱</button>` : ''}
+        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="deleteSnap(${s})" title="Delete snapshot" style="color:var(--danger)"><svg class="icon"><use href="#i-close"/></svg><span class="visually-hidden">Delete snapshot</span></button>` : ''}
+        ${hasSnap ? `<button class="btn-ghost btn-sm" onclick="seekToSnap(${s})" title="Seek video here"><svg class="icon"><use href="#i-target"/></svg><span class="visually-hidden">Seek video here</span></button>` : ''}
       </div>
       <div class="step-note">
         <textarea placeholder="Step notes…" onchange="setStepNote(${s}, this.value)">${escapeHtml(step.note || '')}</textarea>
@@ -3329,7 +3494,8 @@ async function renderPalette() {
 
   if (!moves.length && !bartpls.length) {
     const label = styleFilt === 'all' ? 'any style' : (styleFilt === 'choreo' ? activeStyle : styleFilt);
-    container.innerHTML = `<div class="empty-state-block">No moves for ${label}. Capture some or change the filter.</div>`;
+    container.innerHTML = emptyStateHtml('folder', 'No moves here',
+      `No moves for ${escapeHtml(label)}. Capture some or change the filter.`);
     return;
   }
 
@@ -3462,6 +3628,13 @@ async function renderBarStrip() {
     return `<span class="count ${active ? 'on' : 'pause'}">${active ? c : '·'}</span>`;
   }).join('');
 
+  if (!state.currentChoreo.bars.length) {
+    strip.innerHTML = emptyStateHtml('list', 'No bars yet',
+      'Add a bar, then drag a move from the palette to fill it.',
+      { action: '<button class="btn-primary btn-sm" onclick="addBar()"><svg class="icon"><use href="#i-plus"/></svg>Add Bar</button>' });
+    return;
+  }
+
   const byId = new Map(state.movesList.map(m => [m.id, m]));
   strip.innerHTML = state.currentChoreo.bars.map((rawBar, i) => {
     const bar = normalizeBar(rawBar);
@@ -3473,7 +3646,7 @@ async function renderBarStrip() {
       <div class="bar-slot-header">
         <span>Bar <span class="bar-num">${i + 1}</span>${setLabel ? ` · <span class="set-tag">${setLabel}</span>` : ''}</span>
         <span class="bar-slot-actions">
-          ${m ? `<button class="bar-icon-btn" onclick="saveBarAsTemplate(${i})" title="Save bar as template">⭐</button>` : ''}
+          ${m ? `<button class="bar-icon-btn" onclick="saveBarAsTemplate(${i})" title="Save bar as template"><svg class="icon icon-sm"><use href="#i-star"/></svg><span class="visually-hidden">Save bar as template</span></button>` : ''}
           ${m ? `<button class="bar-icon-btn" onclick="clearBar(${i})" title="Remove move">×</button>` : ''}
         </span>
       </div>
@@ -3658,7 +3831,7 @@ async function openChoreoList() {
   state.choreosList = await dbAll('choreographies');
   const body = document.getElementById('choreoListBody');
   if (!state.choreosList.length) {
-    body.innerHTML = '<div class="empty-state-block">No saved choreographies yet.</div>';
+    body.innerHTML = emptyStateHtml('music', 'No saved choreographies', 'Build one in the Choreography tab, then Save.');
   } else {
     state.choreosList.sort((a,b) => (b.updatedAt||0)-(a.updatedAt||0));
     body.innerHTML = state.choreosList.map(c => `
@@ -3668,7 +3841,7 @@ async function openChoreoList() {
           <div class="meta">${c.style} · ${c.bpm} BPM · ${c.bars.length} bars · ${formatDate(c.updatedAt)}</div>
         </div>
         <button class="btn-primary btn-sm" onclick="loadChoreo('${c.id}')">Open</button>
-        <button class="btn-ghost btn-sm" onclick="deleteChoreo('${c.id}')" style="color:var(--danger)">🗑</button>
+        <button class="btn-ghost btn-sm" onclick="deleteChoreo('${c.id}')" title="Delete choreography" style="color:var(--danger)"><svg class="icon"><use href="#i-trash"/></svg><span class="visually-hidden">Delete choreography</span></button>
       </div>
     `).join('');
   }
@@ -3895,7 +4068,11 @@ async function playChoreo() {
   state.choreoVolumeRampGen++;
   state.choreoClickTimeouts.forEach(clearTimeout);
   state.choreoClickTimeouts.length = 0;
-  document.getElementById('playChoreoBtn').textContent = '⏸ Playing';
+  {
+    const btn = document.getElementById('playChoreoBtn');
+    setIconUse(btn, 'i-pause');
+    btn.querySelector('.btnlabel').textContent = 'Playing';
+  }
   const loop = document.getElementById('choreoLoop').checked;
   const metronome = document.getElementById('choreoClick').checked;
   const video = document.getElementById('choreoVideo');
@@ -4016,7 +4193,11 @@ async function playChoreo() {
   state.choreoStopFlag = false;
   try { video.pause(); } catch(_) {}
   await rampVolume(video, 1, 0); // restore full volume immediately for the next run
-  document.getElementById('playChoreoBtn').textContent = '▶ Play';
+  {
+    const btn = document.getElementById('playChoreoBtn');
+    setIconUse(btn, 'i-play');
+    btn.querySelector('.btnlabel').textContent = 'Play';
+  }
   document.getElementById('choreoNowPlaying').textContent = '—';
 }
 
@@ -4029,7 +4210,11 @@ function stopChoreo() {
   const video = document.getElementById('choreoVideo');
   try { video.volume = 1; } catch(_) {} // don't leave the next play() silent
   try { video.pause(); } catch(_) {}
-  document.getElementById('playChoreoBtn').textContent = '▶ Play';
+  {
+    const btn = document.getElementById('playChoreoBtn');
+    setIconUse(btn, 'i-play');
+    btn.querySelector('.btnlabel').textContent = 'Play';
+  }
 }
 
 function computeMoveTimeWindow(move) {
@@ -4459,10 +4644,10 @@ async function fillChoreoBpmFromVideo() {
 // VIDEO TIMELINE (capture)
 // ═══════════════════════════════════════════════════════════════════
 videoEl().addEventListener('play', () => {
-  document.getElementById('playBtn').textContent = '⏸';
+  setIconUse('playBtn', 'i-pause');
   if (!_fpsDetected && _fpsOverride == null) detectVideoFps();
 });
-videoEl().addEventListener('pause', () => document.getElementById('playBtn').textContent = '▶');
+videoEl().addEventListener('pause', () => setIconUse('playBtn', 'i-play'));
 videoEl().addEventListener('timeupdate', () => {
   const v = videoEl();
   if (v.duration) timelineEl().value = (v.currentTime / v.duration) * 1000;
@@ -4592,10 +4777,34 @@ function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// DS-08: shared empty-state markup (icon + Instrument Serif headline + hint +
+// optional action), used by the library grid/video list, the choreo palette,
+// and the choreo bar strip. `opts.inGrid` adds the dashed-border variant used
+// inside CSS grids; `opts.action` is raw HTML for an optional primary button.
+function emptyStateHtml(icon, title, hint, opts = {}) {
+  return `<div class="empty-state${opts.inGrid ? ' in-grid' : ''}">
+    <svg class="icon icon-xl"><use href="#i-${icon}"/></svg>
+    <h3>${title}</h3>
+    <p>${hint}</p>
+    ${opts.action || ''}
+  </div>`;
+}
+
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+// DS-08: swap an inline-sprite icon's target symbol on a button/svg element.
+// Sets both href and the legacy xlink:href attribute for maximum compatibility.
+function setIconUse(elOrId, iconName) {
+  const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
+  if (!el) return;
+  const use = el.tagName === 'use' || el.tagName === 'USE' ? el : el.querySelector('use');
+  if (!use) return;
+  use.setAttribute('href', `#${iconName}`);
+  use.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${iconName}`);
 }
 
 function formatDate(ts) {
