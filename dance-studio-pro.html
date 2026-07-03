@@ -1033,6 +1033,124 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .choreo-item .info h5 { font-size: 13px; font-weight: 500; }
 .choreo-item .info .meta { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
 
+/* ─── PHOTOREEL (DS-06) ─── */
+#photoreelView {
+  position: fixed; inset: 0;
+  z-index: 300;
+  display: none;
+  overflow-y: auto;
+  background: #fdfaf5;
+  color: #1a1611;
+  padding: 20px 32px 60px;
+}
+#photoreelView.show { display: block; }
+.photoreel-toolbar {
+  position: sticky; top: 0;
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 4px 0 16px;
+  background: #fdfaf5;
+  z-index: 2;
+}
+.photoreel-toolbar button {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid #1a1611;
+  background: #1a1611;
+  color: #fdfaf5;
+  cursor: pointer;
+}
+.photoreel-toolbar button:hover { opacity: 0.85; }
+.photoreel-toolbar button.photoreel-close { background: transparent; color: #1a1611; }
+.photoreel-header {
+  border-bottom: 2px solid #1a1611;
+  padding-bottom: 12px;
+  margin-bottom: 24px;
+}
+.photoreel-header h1 {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: 34px;
+}
+.photoreel-meta {
+  display: flex; align-items: center; gap: 16px;
+  margin-top: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: #4a453f;
+}
+.photoreel-style-badge {
+  font-family: 'DM Sans', sans-serif;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  color: #fff;
+}
+.photoreel-style-badge.salsa { background: var(--salsa); }
+.photoreel-style-badge.bachata { background: var(--bachata); }
+.photoreel-bar { margin-bottom: 26px; break-inside: avoid; page-break-inside: avoid; }
+.photoreel-bar-header {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 600;
+  margin-bottom: 8px;
+  display: flex; gap: 8px; align-items: baseline;
+}
+.photoreel-bar-header .bar-name { font-weight: 500; color: #333; }
+.photoreel-bar-header .bar-move-name { font-weight: 400; color: #6b665f; }
+.photoreel-strip { display: flex; align-items: flex-end; gap: 10px; }
+.photoreel-cell { width: 120px; flex: 0 0 auto; text-align: center; }
+.photoreel-cell .count-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700; font-size: 14px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.photoreel-cell img {
+  width: 100%; aspect-ratio: 4/3; object-fit: cover;
+  border: 1px solid #d8d2c8; border-radius: 4px; background: #eee;
+  display: block;
+}
+.photoreel-cell.placeholder .img-placeholder {
+  width: 100%; aspect-ratio: 4/3;
+  border: 1px dashed #b5aea1; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  color: #9a9285; font-size: 10px;
+}
+.photoreel-cell .cell-note {
+  font-size: 10px; color: #57524a;
+  margin-top: 4px; line-height: 1.35;
+}
+.photoreel-spacer {
+  width: 26px; flex: 0 0 auto;
+  display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 10px;
+}
+.photoreel-spacer .spacer-dot {
+  width: 5px; height: 5px; border-radius: 50%; background: #cfc8ba;
+}
+.photoreel-empty-bar {
+  border: 1px dashed #b5aea1; border-radius: 6px;
+  padding: 18px; text-align: center;
+  font-style: italic; color: #8a8378; font-size: 13px;
+}
+
+@media print {
+  body > *:not(#photoreelView) { display: none !important; }
+  #photoreelView {
+    position: static;
+    inset: auto;
+    height: auto;
+    overflow: visible;
+    background: #fff;
+    padding: 0;
+  }
+  .photoreel-toolbar { display: none !important; }
+  .photoreel-bar { break-inside: avoid; page-break-inside: avoid; }
+  @page { size: landscape; margin: 12mm; }
+}
+
 /* ─── RESPONSIVE ─── */
 @media (max-width: 900px) {
   .capture-body { grid-template-columns: 1fr; }
@@ -1387,6 +1505,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
           <button class="btn-danger-ghost btn-sm" onclick="clearChoreoBars()">Clear bars</button>
           <button class="btn-secondary btn-sm" onclick="newChoreo()">✱ New</button>
           <button class="btn-secondary btn-sm" onclick="openChoreoList()">☰ Load</button>
+          <button class="btn-secondary btn-sm" onclick="showPhotoreel()">🖨 Photoreel</button>
           <button class="btn-primary btn-sm" onclick="saveCurrentChoreo()">💾 Save</button>
         </div>
         <div class="choreo-main">
@@ -1486,6 +1605,16 @@ body.col-resizing { cursor: col-resize; user-select: none; }
     </div>
     <div style="margin-top:14px;text-align:right"><button class="btn-secondary" onclick="hideUrlImport()">Close</button></div>
   </div>
+</div>
+
+<!-- Photoreel overlay (DS-06) -->
+<div id="photoreelView">
+  <div class="photoreel-toolbar">
+    <button onclick="printPhotoreel()">🖨 Print</button>
+    <button onclick="exportPhotoreelHtml()">⬇ Export HTML</button>
+    <button class="photoreel-close" onclick="hidePhotoreel()">✕ Close</button>
+  </div>
+  <div id="photoreelContent"></div>
 </div>
 
 <canvas id="captureCanvas" style="display:none"></canvas>
@@ -3533,6 +3662,142 @@ async function deleteChoreo(id) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// PHOTOREEL (DS-06)
+// ═══════════════════════════════════════════════════════════════════
+
+// Self-contained CSS for the standalone exported HTML file. Deliberately a
+// separate literal-color copy of the on-screen #photoreelView rules (which
+// live in the main <style> block and use var(--accent)/var(--salsa)/
+// var(--bachata)) — the export has no access to the app's :root variables.
+const PHOTOREEL_EXPORT_CSS = `
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: #fdfaf5;
+  color: #1a1611;
+  padding: 24px 32px 60px;
+}
+.photoreel-header { border-bottom: 2px solid #1a1611; padding-bottom: 12px; margin-bottom: 24px; }
+.photoreel-header h1 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 34px; }
+.photoreel-meta { display:flex; align-items:center; gap:16px; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:#4a453f; }
+.photoreel-style-badge { font-family:'DM Sans', system-ui, sans-serif; text-transform:uppercase; letter-spacing:0.06em; font-size:11px; padding:3px 10px; border-radius:12px; color:#fff; }
+.photoreel-style-badge.salsa { background:#e85c49; }
+.photoreel-style-badge.bachata { background:#6b8ce8; }
+.photoreel-bar { margin-bottom:26px; break-inside:avoid; page-break-inside:avoid; }
+.photoreel-bar-header { font-family:'DM Sans', system-ui, sans-serif; font-size:14px; font-weight:600; margin-bottom:8px; display:flex; gap:8px; align-items:baseline; }
+.photoreel-bar-header .bar-name { font-weight:500; color:#333; }
+.photoreel-bar-header .bar-move-name { font-weight:400; color:#6b665f; }
+.photoreel-strip { display:flex; align-items:flex-end; gap:10px; }
+.photoreel-cell { width:120px; flex:0 0 auto; text-align:center; }
+.photoreel-cell .count-num { font-family:'JetBrains Mono', ui-monospace, monospace; font-weight:700; font-size:14px; color:#e8a849; margin-bottom:4px; }
+.photoreel-cell img { width:100%; aspect-ratio:4/3; object-fit:cover; border:1px solid #d8d2c8; border-radius:4px; background:#eee; display:block; }
+.photoreel-cell.placeholder .img-placeholder { width:100%; aspect-ratio:4/3; border:1px dashed #b5aea1; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#9a9285; font-size:10px; }
+.photoreel-cell .cell-note { font-size:10px; color:#57524a; margin-top:4px; line-height:1.35; }
+.photoreel-spacer { width:26px; flex:0 0 auto; display:flex; align-items:flex-end; justify-content:center; padding-bottom:10px; }
+.photoreel-spacer .spacer-dot { width:5px; height:5px; border-radius:50%; background:#cfc8ba; }
+.photoreel-empty-bar { border:1px dashed #b5aea1; border-radius:6px; padding:18px; text-align:center; font-style:italic; color:#8a8378; font-size:13px; }
+@page { size: landscape; margin: 12mm; }
+`;
+
+// Renders the photoreel *content* (header + one row per bar) as an HTML
+// string. Shared by the in-app overlay (innerHTML) and the standalone
+// export (embedded verbatim in a full document) so the two views cannot
+// drift apart.
+function renderPhotoreelHtml(choreo, movesById) {
+  const isSalsa = choreo.style !== 'bachata';
+  const activeSteps = isSalsa ? SALSA_STEPS : BACHATA_STEPS;
+  const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const barsHtml = choreo.bars.map((rawBar, i) => {
+    const bar = normalizeBar(rawBar);
+    if (!bar) {
+      return `<div class="photoreel-bar">
+        <div class="photoreel-bar-header"><span class="bar-num">Bar ${i + 1}</span></div>
+        <div class="photoreel-empty-bar">— empty bar —</div>
+      </div>`;
+    }
+    const move = movesById.get(bar.moveId);
+    const set = move?.rhythmSets?.[bar.setIdx];
+    const cellsHtml = [1, 2, 3, 4, 5, 6, 7, 8].map(count => {
+      if (!activeSteps.includes(count)) {
+        return `<div class="photoreel-spacer"><span class="spacer-dot"></span></div>`;
+      }
+      const stepData = set ? set[count] : null;
+      const snap = stepData?.snapshots?.[0];
+      const note = stepData?.note || '';
+      const noteHtml = note ? `<div class="cell-note">${escapeHtml(note)}</div>` : '';
+      if (snap) {
+        return `<div class="photoreel-cell">
+          <div class="count-num">${count}</div>
+          <img src="${snap.dataUrl}" alt="Step ${count}">
+          ${noteHtml}
+        </div>`;
+      }
+      return `<div class="photoreel-cell placeholder">
+        <div class="count-num">${count}</div>
+        <div class="img-placeholder">no snapshot</div>
+        ${noteHtml}
+      </div>`;
+    }).join('');
+    return `<div class="photoreel-bar">
+      <div class="photoreel-bar-header">
+        <span class="bar-num">Bar ${i + 1}</span>
+        ${bar.name ? `<span class="bar-name">${escapeHtml(bar.name)}</span>` : ''}
+        ${move ? `<span class="bar-move-name">${escapeHtml(move.name || '(unnamed)')}</span>` : ''}
+      </div>
+      <div class="photoreel-strip">${cellsHtml}</div>
+    </div>`;
+  }).join('');
+
+  return `<div class="photoreel-header">
+    <h1>${escapeHtml(choreo.name || 'Untitled Choreography')}</h1>
+    <div class="photoreel-meta">
+      <span class="photoreel-style-badge ${isSalsa ? 'salsa' : 'bachata'}">${isSalsa ? 'Salsa' : 'Bachata'}</span>
+      <span>${choreo.bpm || '—'} BPM</span>
+      <span>${dateStr}</span>
+    </div>
+  </div>
+  <div class="photoreel-bars">${barsHtml}</div>`;
+}
+
+function showPhotoreel() {
+  if (!state.currentChoreo.bars.some(Boolean)) {
+    toast('Add at least one move to the choreography before printing a photoreel');
+    return;
+  }
+  const movesById = new Map(state.movesList.map(m => [m.id, m]));
+  document.getElementById('photoreelContent').innerHTML = renderPhotoreelHtml(state.currentChoreo, movesById);
+  document.getElementById('photoreelView').classList.add('show');
+}
+
+function hidePhotoreel() {
+  document.getElementById('photoreelView').classList.remove('show');
+}
+
+function printPhotoreel() {
+  window.print();
+}
+
+function exportPhotoreelHtml() {
+  const movesById = new Map(state.movesList.map(m => [m.id, m]));
+  const content = renderPhotoreelHtml(state.currentChoreo, movesById);
+  const title = escapeHtml(state.currentChoreo.name || 'Choreography Photoreel');
+  const doc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${title} — Photoreel</title>
+<style>${PHOTOREEL_EXPORT_CSS}</style>
+</head>
+<body>
+<div id="photoreelView" class="show">${content}</div>
+</body>
+</html>`;
+  const safeName = (state.currentChoreo.name || 'choreography').toLowerCase().replace(/[^a-z0-9\-_]+/g, '-').replace(/^-+|-+$/g, '') || 'choreography';
+  downloadFile(`${safeName}-photoreel.html`, doc, 'text/html');
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // CHOREOGRAPHY PLAYBACK
 // ═══════════════════════════════════════════════════════════════════
 let clickCtx = null;
@@ -3834,7 +4099,7 @@ document.addEventListener('keydown', e => {
       case 'c': case 'C': captureFrame(); break;
       case '[': if (state.currentSet > 0) selectSet(state.currentSet - 1); break;
       case ']': if (state.currentSet < state.current.rhythmSets.length - 1) selectSet(state.currentSet + 1); break;
-      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); break;
+      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); hidePhotoreel(); break;
       default: {
         const num = parseInt(e.key);
         if (num >= 1 && num <= 8 && steps.includes(num)) selectStep(num);
@@ -3845,10 +4110,10 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       if (state.choreoPlaying) stopChoreo(); else playChoreo();
     } else if (e.key === 'Escape') {
-      stopChoreo(); hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport();
+      stopChoreo(); hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); hidePhotoreel();
     }
   } else if (e.key === 'Escape') {
-    hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport();
+    hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); hidePhotoreel();
   }
 });
 
