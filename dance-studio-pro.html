@@ -1103,6 +1103,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
       <button class="btn-secondary" onclick="seedTemplates()">+ Seed Templates</button>
       <button class="btn-secondary" onclick="document.getElementById('batchVideoInput').click()">+ Import Videos</button>
       <input type="file" id="batchVideoInput" accept="video/*" multiple hidden onchange="batchImportVideos(event)">
+      <button class="btn-secondary" onclick="showUrlImport()">🔗 Import from URL</button>
       <button class="btn-danger-ghost" onclick="clearLibrary()">Clear library</button>
     </div>
     <div class="library-body">
@@ -1144,6 +1145,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
             </svg>
             <h3>Drop a dance video here</h3>
             <p>or click to browse. Saved to your library.</p>
+            <p style="margin-top:4px"><a href="#" class="url-import-link" onclick="event.stopPropagation();showUrlImport();return false" style="font-size:11px;color:var(--accent)">or import from a URL ↗</a></p>
             <input type="file" id="videoInput" accept="video/*" hidden onchange="loadVideoFile(event)">
             <p style="margin-top:12px;font-size:11px;color:var(--text-muted)">
               Or pick a video already in your library:
@@ -1447,6 +1449,45 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   </div>
 </div>
 
+<!-- URL import modal (DS-05) -->
+<div class="modal-overlay" id="urlImportOverlay" onclick="hideUrlImport()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <h2>Import from URL</h2>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+      DanceStudio never makes network calls. Run a small downloader script on your machine instead,
+      then drag the result back in.
+    </p>
+    <div class="meta-field full" style="margin-bottom:12px">
+      <label>Video URL (YouTube or Instagram reel)</label>
+      <input type="text" id="urlImportInput" placeholder="https://www.youtube.com/watch?v=…" oninput="updateUrlImportCommand()" onkeydown="if(event.key==='Escape'){hideUrlImport();}">
+    </div>
+    <div id="urlImportCommandBlock" style="display:none;margin-bottom:14px">
+      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px">Run this in a terminal:</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <code id="urlImportCommand" style="flex:1;font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface3);padding:8px 10px;border-radius:6px;overflow-x:auto;white-space:nowrap;display:block"></code>
+        <button class="btn-secondary btn-sm" onclick="copyUrlImportCommand()">Copy</button>
+      </div>
+      <input type="text" id="urlImportCommandFallback" readonly style="display:none;margin-top:6px;width:100%;font-family:'JetBrains Mono',monospace;font-size:12px">
+    </div>
+    <ol style="font-size:12px;color:var(--text-dim);padding-left:18px;margin-bottom:16px">
+      <li>Run the command above (requires <code>yt-dlp</code> on your PATH).</li>
+      <li>It saves a <code>.mp4</code> plus a matching <code>.source.json</code> file next to it.</li>
+      <li>Drag <strong>both files together</strong> into the Capture tab drop zone.</li>
+    </ol>
+    <div style="border-top:1px solid var(--border);padding-top:12px">
+      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px">
+        Or paste the contents of the <code>.source.json</code> sidecar here:
+      </label>
+      <textarea id="urlImportJsonPaste" rows="4" style="width:100%;font-family:'JetBrains Mono',monospace;font-size:11px" placeholder='{"sourceUrl": "...", "title": "...", "uploader": "...", "downloadedAt": "..."}' onkeydown="if(event.key==='Escape'){hideUrlImport();}"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
+        <span id="urlImportPasteStatus" style="font-size:11px;color:var(--text-muted);flex:1"></span>
+        <button class="btn-secondary btn-sm" onclick="useUrlImportPastedMetadata()">Use metadata</button>
+      </div>
+    </div>
+    <div style="margin-top:14px;text-align:right"><button class="btn-secondary" onclick="hideUrlImport()">Close</button></div>
+  </div>
+</div>
+
 <canvas id="captureCanvas" style="display:none"></canvas>
 
 <script>
@@ -1612,6 +1653,10 @@ const state = {
   videosList: [],
   choreosList: [],
   barTemplatesList: [],
+  // DS-05: one-shot source metadata (from URL-import modal paste, or a
+  // lone dropped .source.json) waiting to be attached to the next
+  // imported video.
+  pendingSourceMeta: null,
 };
 
 let dragPayload = null;
@@ -1638,7 +1683,7 @@ function switchTab(tab) {
 // ═══════════════════════════════════════════════════════════════════
 // VIDEO LIBRARY (per-video blob storage)
 // ═══════════════════════════════════════════════════════════════════
-async function saveVideoToLibrary(file) {
+async function saveVideoToLibrary(file, sourceMeta) {
   const id = uid('vid');
   // Generate a thumbnail (first-frame at ~0.5s)
   const thumb = await generateVideoThumbnail(file);
@@ -1651,6 +1696,12 @@ async function saveVideoToLibrary(file) {
     thumbnail: thumb,
     addedAt: Date.now(),
   };
+  // DS-05: attach external-source metadata (from fetch-video.sh's .source.json sidecar) when present.
+  if (sourceMeta && typeof sourceMeta.sourceUrl === 'string' && sourceMeta.sourceUrl) {
+    record.sourceUrl = sourceMeta.sourceUrl;
+    if (sourceMeta.sourceTitle) record.sourceTitle = sourceMeta.sourceTitle;
+    if (sourceMeta.uploader) record.uploader = sourceMeta.uploader;
+  }
   await dbPut('videos', record);
   await updateQuota();
   return record;
@@ -1818,11 +1869,14 @@ async function renderLibrary() {
       .map(v => {
         const used = moves.filter(m => m.videoId === v.id).length;
         const sizeMb = (v.size / 1024 / 1024).toFixed(1);
+        const sourceLink = v.sourceUrl
+          ? ` · <a href="${escapeHtml(v.sourceUrl)}" target="_blank" rel="noopener" title="${escapeHtml(v.sourceUrl)}" style="color:var(--accent)">🔗 ${escapeHtml(hostnameFromUrl(v.sourceUrl))}</a>`
+          : '';
         return `<div class="video-row">
           <div class="thumb">${v.thumbnail ? `<img src="${v.thumbnail}">` : '🎬'}</div>
           <div class="info">
             <h5>${escapeHtml(v.name)}</h5>
-            <div class="meta">${sizeMb} MB · ${used} move${used!==1?'s':''} · ${formatDate(v.addedAt)}</div>
+            <div class="meta">${sizeMb} MB · ${used} move${used!==1?'s':''} · ${formatDate(v.addedAt)}${sourceLink}</div>
           </div>
           <button class="btn-secondary btn-sm" onclick="openCaptureForNewMoveWithVideo('${v.id}')">+ Move</button>
           <button class="btn-ghost btn-sm" onclick="deleteVideo('${v.id}')" style="color:var(--danger)">🗑</button>
@@ -1976,14 +2030,30 @@ const FPS = 30;
 async function loadVideoFile(e) {
   const file = e.target.files[0];
   if (!file) return;
+  await importVideoWithMeta(file, null);
+  e.target.value = '';
+}
+
+// Shared import path for a single video file, optionally paired with source
+// metadata (from a dropped .source.json, the URL-import modal paste box, or
+// a still-pending one-shot stash). Used by loadVideoFile (file input / single
+// drop) and handleDroppedFiles (multi-file drop with a sidecar JSON).
+async function importVideoWithMeta(file, sourceMeta) {
+  const meta = sourceMeta || consumePendingSourceMeta();
   toast('Saving video to library…');
-  const rec = await saveVideoToLibrary(file);
+  const rec = await saveVideoToLibrary(file, meta);
   state.current.videoId = rec.id;
   markUnsaved();
   await attachVideoToPlayer(rec.id);
   await refreshVideosList();
   refreshExistingVideoPicker();
-  e.target.value = '';
+  return rec;
+}
+
+function consumePendingSourceMeta() {
+  const m = state.pendingSourceMeta || null;
+  state.pendingSourceMeta = null;
+  return m;
 }
 
 async function attachVideoToPlayer(videoId) {
@@ -1996,6 +2066,7 @@ async function attachVideoToPlayer(videoId) {
   const rec = await dbGet('videos', videoId);
   if (myToken !== _fpsDetectToken) return; // superseded by a newer attach while awaiting
   _currentVideoId = videoId;
+  if (rec) prefillVideoSourceField(rec);
   const v = videoEl();
   v.src = url;
   v.load();
@@ -2033,6 +2104,17 @@ async function attachExistingVideo(videoId) {
   await attachVideoToPlayer(videoId);
 }
 
+// DS-05: pre-fill the "Video Source" metadata field from the video record's
+// sourceUrl (set when the video was imported alongside a .source.json), but
+// never clobber something the user already typed there.
+function prefillVideoSourceField(rec) {
+  if (!rec || !rec.sourceUrl) return;
+  const srcField = document.getElementById('meta_videoSource');
+  if (!srcField || srcField.value.trim()) return;
+  srcField.value = rec.sourceUrl;
+  markUnsaved();
+}
+
 async function refreshExistingVideoPicker() {
   const sel = document.getElementById('existingVideoPicker');
   if (!sel) return;
@@ -2059,11 +2141,131 @@ document.addEventListener('drop', async (e) => {
   e.preventDefault();
   const dz = document.getElementById('dropZone');
   if (dz) dz.classList.remove('dragover');
-  const file = e.dataTransfer.files[0];
-  if (file && file.type.startsWith('video/')) {
-    await loadVideoFile({ target: { files: [file], value: '' } });
-  }
+  const files = Array.from(e.dataTransfer.files || []);
+  if (!files.length) return;
+  await handleDroppedFiles(files);
 });
+
+// DS-05: handles a drop that may contain a video file, a .source.json /
+// .json sidecar, or both together (the flow produced by fetch-video.sh).
+async function handleDroppedFiles(files) {
+  const videoFile = files.find(f => f.type.startsWith('video/'));
+  const jsonFile = files.find(f => f !== videoFile && /\.json$/i.test(f.name));
+
+  let sourceMeta = null;
+  if (jsonFile) {
+    sourceMeta = await parseSourceJsonFile(jsonFile);
+    if (!sourceMeta) toast('Could not read source metadata from ' + jsonFile.name, true);
+  }
+
+  if (videoFile) {
+    const rec = await importVideoWithMeta(videoFile, sourceMeta);
+    if (sourceMeta) toast(`Imported with source: ${hostnameFromUrl(sourceMeta.sourceUrl)}`);
+    return rec;
+  }
+
+  if (jsonFile) {
+    if (!sourceMeta) return; // already toasted the parse failure above
+    if (state.current.videoId) {
+      if (confirm('Attach this source metadata to the currently attached video?')) {
+        const rec = await dbGet('videos', state.current.videoId);
+        if (rec) {
+          rec.sourceUrl = sourceMeta.sourceUrl;
+          if (sourceMeta.sourceTitle) rec.sourceTitle = sourceMeta.sourceTitle;
+          if (sourceMeta.uploader) rec.uploader = sourceMeta.uploader;
+          await dbPut('videos', rec);
+          state.videoCache.delete(rec.id);
+          await refreshVideosList();
+          renderLibrary();
+          prefillVideoSourceField(rec);
+          toast('Source metadata attached to current video');
+        }
+        return;
+      }
+    }
+    state.pendingSourceMeta = sourceMeta;
+    toast('Source metadata saved — will attach to the next video you import');
+    return;
+  }
+
+  toast('Drop a video file (optionally with its .source.json)', true);
+}
+
+async function parseSourceJsonFile(file) {
+  try {
+    const txt = await file.text();
+    return parseSourceMetaJson(txt);
+  } catch (err) {
+    return null;
+  }
+}
+
+// Defensive parse: only accepts objects with a non-empty string sourceUrl.
+function parseSourceMetaJson(txt) {
+  let obj;
+  try { obj = JSON.parse(txt); } catch (err) { return null; }
+  if (!obj || typeof obj !== 'object') return null;
+  if (typeof obj.sourceUrl !== 'string' || !obj.sourceUrl.trim()) return null;
+  return {
+    sourceUrl: obj.sourceUrl.trim(),
+    sourceTitle: typeof obj.title === 'string' ? obj.title : (typeof obj.sourceTitle === 'string' ? obj.sourceTitle : ''),
+    uploader: typeof obj.uploader === 'string' ? obj.uploader : '',
+  };
+}
+
+function hostnameFromUrl(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch (err) { return String(url || ''); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// URL IMPORT MODAL (DS-05)
+// ═══════════════════════════════════════════════════════════════════
+function showUrlImport() {
+  document.getElementById('urlImportOverlay').classList.add('show');
+  updateUrlImportCommand();
+  document.getElementById('urlImportInput').focus();
+}
+function hideUrlImport() {
+  document.getElementById('urlImportOverlay').classList.remove('show');
+}
+
+function updateUrlImportCommand() {
+  const url = document.getElementById('urlImportInput').value.trim();
+  const block = document.getElementById('urlImportCommandBlock');
+  const fallback = document.getElementById('urlImportCommandFallback');
+  if (!url) { block.style.display = 'none'; fallback.style.display = 'none'; return; }
+  block.style.display = '';
+  const cmd = `./fetch-video.sh "${url.replace(/(["\\$`])/g, '\\$1')}"`;
+  document.getElementById('urlImportCommand').textContent = cmd;
+  fallback.value = cmd;
+}
+
+async function copyUrlImportCommand() {
+  const cmd = document.getElementById('urlImportCommand').textContent;
+  if (!cmd) return;
+  const fallback = document.getElementById('urlImportCommandFallback');
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('no clipboard API');
+    await navigator.clipboard.writeText(cmd);
+    toast('Command copied to clipboard');
+    fallback.style.display = 'none';
+  } catch (err) {
+    fallback.style.display = '';
+    fallback.select();
+    toast('Could not auto-copy — command is selected, press Ctrl/Cmd+C', true);
+  }
+}
+
+function useUrlImportPastedMetadata() {
+  const status = document.getElementById('urlImportPasteStatus');
+  const txt = document.getElementById('urlImportJsonPaste').value.trim();
+  if (!txt) { status.textContent = 'Paste the .source.json contents first.'; return; }
+  const meta = parseSourceMetaJson(txt);
+  if (!meta) { status.textContent = 'Could not parse that — needs a JSON object with a "sourceUrl" string.'; return; }
+  state.pendingSourceMeta = meta;
+  status.textContent = `Ready: ${hostnameFromUrl(meta.sourceUrl)} — will attach to the next video you import.`;
+  toast('Source metadata staged for next import');
+}
 
 function togglePlay() {
   const v = videoEl();
@@ -3632,7 +3834,7 @@ document.addEventListener('keydown', e => {
       case 'c': case 'C': captureFrame(); break;
       case '[': if (state.currentSet > 0) selectSet(state.currentSet - 1); break;
       case ']': if (state.currentSet < state.current.rhythmSets.length - 1) selectSet(state.currentSet + 1); break;
-      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); break;
+      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); break;
       default: {
         const num = parseInt(e.key);
         if (num >= 1 && num <= 8 && steps.includes(num)) selectStep(num);
@@ -3643,10 +3845,10 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       if (state.choreoPlaying) stopChoreo(); else playChoreo();
     } else if (e.key === 'Escape') {
-      stopChoreo(); hideShortcuts(); hideChoreoList(); hideSetChooser();
+      stopChoreo(); hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport();
     }
   } else if (e.key === 'Escape') {
-    hideShortcuts(); hideChoreoList(); hideSetChooser();
+    hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport();
   }
 });
 
