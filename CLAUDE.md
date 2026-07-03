@@ -30,6 +30,8 @@ Backup/restore is JSON with videos base64-encoded. **IndexedDB is the source of 
 
 Seed templates (`SEED_TEMPLATES` in the HTML — cross-body lead, he/she turn, etc.) are empty-snapshot placeholders the user fills in with their own captures.
 
+Fully offline: JSZip 3.10.1 and all three font families (latin subset, weights actually used) are vendored inline — no CDN or Google Fonts network calls remain.
+
 ### `export-to-obsidian.sh`
 Bash sidecar that takes a `project.json` exported from the SIMPLE version and copies markdown + attachments into an Obsidian vault. Reads a single-move JSON shape: `{ state: { rhythmSets, style, moveName }, metadata: {...} }`. If the pro version ever emits compatible JSON, preserve this shape.
 
