@@ -458,6 +458,17 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   width: 46px; border-radius: 4px; background: var(--surface3);
   color: var(--text); border: 1px solid var(--accent); outline: none;
 }
+/* ─── AUDIO ANALYSIS (DS-07) ─── */
+.timeline-wrap { position: relative; }
+.beat-ticks {
+  position: absolute; left: 0; right: 0; top: -3px; height: 10px;
+  pointer-events: none; display: none;
+}
+.beat-ticks.show { display: block; }
+.beat-tick {
+  position: absolute; top: 2px; width: 1px; height: 6px;
+  background: var(--accent); opacity: 0.65;
+}
 .volume-slider {
   width: 64px; height: 4px;
   -webkit-appearance: none; appearance: none;
@@ -1278,7 +1289,10 @@ body.col-resizing { cursor: col-resize; user-select: none; }
             <div class="capture-flash" id="captureFlash"></div>
           </div>
           <div class="video-controls">
-            <input type="range" class="video-timeline" id="timeline" min="0" max="1000" value="0" step="1">
+            <div class="timeline-wrap">
+              <div class="beat-ticks" id="beatTicks"></div>
+              <input type="range" class="video-timeline" id="timeline" min="0" max="1000" value="0" step="1">
+            </div>
             <div class="control-row playback-row">
               <div class="control-group playback-group">
                 <button class="btn-icon" onclick="skipFrames(-10)" title="Back 10 frames">⏪</button>
@@ -1304,6 +1318,19 @@ body.col-resizing { cursor: col-resize; user-select: none; }
                 <button class="btn-ghost btn-sm" id="pitchBtn" onclick="togglePreservePitch()" title="Preserve pitch when slowed down">♪</button>
                 <button class="btn-secondary btn-sm" onclick="document.getElementById('videoInput2').click()" style="margin-left:8px">Change Video</button>
                 <input type="file" id="videoInput2" accept="video/*" hidden onchange="loadVideoFile(event)">
+              </div>
+            </div>
+            <div class="control-row aux-row" id="beatRow">
+              <div class="control-group">
+                <button class="btn-secondary btn-sm" id="analyzeAudioBtn" onclick="analyzeCurrentVideoAudio()" title="Detect BPM and beat positions from this video's audio">♫ Analyze audio</button>
+                <span class="fps-badge" id="audioAnalysisStatus" style="display:none"></span>
+                <span class="fps-badge" id="bpmBadge" style="display:none"></span>
+                <button class="btn-ghost btn-sm" id="bpmHalfBtn" style="display:none" onclick="adjustAnalysisBpm(0.5)" title="Halve BPM (octave correction)">÷2</button>
+                <button class="btn-ghost btn-sm" id="bpmDoubleBtn" style="display:none" onclick="adjustAnalysisBpm(2)" title="Double BPM (octave correction)">×2</button>
+              </div>
+              <div class="control-group">
+                <button class="btn-ghost btn-sm" id="snapBeatBtn" onclick="toggleSnapToBeat()" title="Snap scrubbing and frame-stepping to the nearest detected beat">⇥ beats</button>
+                <button class="btn-secondary btn-sm" id="suggestCountsBtn" style="display:none" onclick="suggestCountsClick()" title="Step the playhead through counts using detected beats">Suggest counts</button>
               </div>
             </div>
           </div>
@@ -1495,6 +1522,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
             <button onclick="setChoreoStyle('bachata')" id="cBtnBachata">Bachata</button>
           </div>
           <label>BPM <input type="number" id="choreoBpm" value="180" min="40" max="260" onchange="markChoreoUnsaved()"></label>
+          <button class="btn-ghost btn-sm" id="choreoBpmFromVideoBtn" onclick="fillChoreoBpmFromVideo()" title="Fill BPM from the first bar's analyzed video">♫ from video</button>
           <label><input type="checkbox" id="choreoLoop"> loop</label>
           <label><input type="checkbox" id="choreoClick"> metronome</label>
           <button class="btn-primary btn-sm" onclick="playChoreo()" id="playChoreoBtn">▶ Play</button>
@@ -2196,6 +2224,16 @@ async function attachVideoToPlayer(videoId) {
   if (myToken !== _fpsDetectToken) return; // superseded by a newer attach while awaiting
   _currentVideoId = videoId;
   if (rec) prefillVideoSourceField(rec);
+  // DS-07: load any cached beat-detection result for this video so the UI
+  // activates immediately without re-analyzing; reset the "suggest counts"
+  // cycle (it's tied to the previous video's playhead/beats).
+  _audioAnalysis = (rec && rec.audioAnalysis) ? rec.audioAnalysis : null;
+  const audioStatusEl = document.getElementById('audioAnalysisStatus');
+  if (audioStatusEl) {
+    audioStatusEl.style.display = _audioAnalysis ? '' : 'none';
+    audioStatusEl.textContent = _audioAnalysis ? `done — ${_audioAnalysis.bpm} BPM` : '';
+  }
+  resetSuggestCounts();
   const v = videoEl();
   v.src = url;
   v.load();
@@ -2223,6 +2261,7 @@ async function attachVideoToPlayer(videoId) {
     updateTimeDisplay();
     renderQuickStepBar();
     if (_fpsOverride == null) autoDetectFpsOnLoad(videoId, myToken);
+    renderAudioAnalysisUI(); // DS-07: duration is known now — beat ticks can size correctly
   };
 }
 
@@ -2599,7 +2638,8 @@ async function persistFpsOverride(value) {
 function skipFrames(n) {
   const v = videoEl();
   v.pause();
-  v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + (n / currentFps())));
+  const raw = Math.max(0, Math.min(v.duration || 0, v.currentTime + (n / currentFps())));
+  v.currentTime = snapIfEnabled(raw); // DS-07: settle on nearest beat when "snap to beat" is on
   updateTimeDisplay();
 }
 
@@ -4012,6 +4052,410 @@ function computeMoveTimeWindow(move) {
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // ═══════════════════════════════════════════════════════════════════
+/* ─── AUDIO ANALYSIS (DS-07) ───
+   Client-side, lazy beat/tempo detection from a video's audio track.
+   No external libs. The math core (dsAnalyzeSignal and friends below)
+   takes a plain Float32Array + sampleRate so it can run — and be unit
+   tested — without ever touching decodeAudioData or a real <video>.
+*/
+// ═══════════════════════════════════════════════════════════════════
+
+const AUDIO_HOP_SIZE = 512;    // samples per envelope hop (~11.6ms @ 44.1kHz)
+const AUDIO_MIN_BPM = 60;
+const AUDIO_MAX_BPM = 130;
+
+// Downmix an AudioBuffer's channels to a single mono Float32Array.
+function dsDownmix(audioBuffer) {
+  const chans = audioBuffer.numberOfChannels || 1;
+  const len = audioBuffer.length;
+  const mono = new Float32Array(len);
+  for (let c = 0; c < chans; c++) {
+    const data = audioBuffer.getChannelData(c);
+    for (let i = 0; i < len; i++) mono[i] += data[i] / chans;
+  }
+  return mono;
+}
+
+// Onset-strength envelope: rectified energy-derivative over ~hopSize-sample
+// hops, lightly smoothed with a 3-tap moving average.
+function dsOnsetEnvelope(mono, hopSize) {
+  const nHops = Math.floor(mono.length / hopSize);
+  if (nHops < 2) return new Float32Array(0);
+  const energy = new Float32Array(nHops);
+  for (let h = 0; h < nHops; h++) {
+    let sum = 0;
+    const start = h * hopSize;
+    for (let i = 0; i < hopSize; i++) { const s = mono[start + i]; sum += s * s; }
+    energy[h] = Math.sqrt(sum / hopSize);
+  }
+  const raw = new Float32Array(nHops);
+  for (let h = 1; h < nHops; h++) {
+    const d = energy[h] - energy[h - 1];
+    raw[h] = d > 0 ? d : 0; // half-wave rectify — onsets only, not decays
+  }
+  const env = new Float32Array(nHops);
+  for (let h = 0; h < nHops; h++) {
+    let sum = 0, n = 0;
+    for (let k = -1; k <= 1; k++) {
+      const idx = h + k;
+      if (idx >= 0 && idx < nHops) { sum += raw[idx]; n++; }
+    }
+    env[h] = sum / n;
+  }
+  return env;
+}
+
+// Linear-interpolated envelope lookup at a fractional hop position — lets
+// the autocorrelation below evaluate arbitrary candidate periods instead of
+// only whole-hop lags.
+function dsInterpEnv(env, x) {
+  const n = env.length;
+  if (n === 0) return 0;
+  if (x <= 0) return env[0];
+  if (x >= n - 1) return env[n - 1];
+  const i0 = Math.floor(x);
+  const frac = x - i0;
+  return env[i0] * (1 - frac) + env[i0 + 1] * frac;
+}
+
+// Mean-normalized autocorrelation of the envelope at one candidate period,
+// evaluated via linear interpolation rather than only whole-hop lags —
+// whole-hop-only search has a quantization artifact where a period that
+// happens to land near an exact integer hop count can outscore its true
+// neighbor purely by alignment luck. The score is a *mean* product per
+// overlapping pair (not a sum), so shorter lags don't win simply for having
+// more overlapping terms available.
+function dsCorrAtPeriod(env, hopSize, sampleRate, periodSec) {
+  const hopSec = hopSize / sampleRate;
+  const lagHops = periodSec / hopSec;
+  if (lagHops < 1 || lagHops > env.length - 2) return 0;
+  let sum = 0, count = 0;
+  for (let i = 0; i + lagHops < env.length; i++) {
+    sum += env[i] * dsInterpEnv(env, i + lagHops);
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}
+
+// Estimate tempo by scanning a fine BPM grid and scoring each candidate
+// period with a harmonic sum: its own autocorrelation plus a fraction of
+// the autocorrelation at 2x and 3x its period. A perfectly periodic signal
+// has strong self-similarity at *every* integer multiple of its true
+// period — which is exactly why naively picking the single strongest lag is
+// prone to octave errors: a half-tempo alias can score as strong as, or
+// stronger than, the true tempo on its own. The harmonic sum credits a
+// candidate for its slower-tempo aliases also being strong, which every
+// true fundamental period exhibits; a half-tempo alias itself gets no such
+// credit from its own (usually out-of-band) sub-multiple, so the
+// fundamental tends to win. Remaining ambiguity is what the ×2/÷2
+// correction buttons are for.
+function dsEstimateTempo(env, hopSize, sampleRate, minBpm, maxBpm) {
+  if (env.length < 8) return null;
+  const bpmStep = 0.1;
+  let best = null, bestScore = -Infinity;
+  for (let bpm = minBpm; bpm <= maxBpm + 1e-9; bpm += bpmStep) {
+    const periodSec = 60 / bpm;
+    const base = dsCorrAtPeriod(env, hopSize, sampleRate, periodSec);
+    if (base <= 0) continue;
+    const h2 = dsCorrAtPeriod(env, hopSize, sampleRate, periodSec * 2);
+    const h3 = dsCorrAtPeriod(env, hopSize, sampleRate, periodSec * 3);
+    const score = base + 0.5 * h2 + 0.33 * h3;
+    if (score > bestScore) { bestScore = score; best = { bpm, periodSec }; }
+  }
+  return best;
+}
+
+// Find the phase offset in [0, periodSec) that maximizes summed envelope
+// energy at comb positions offset + k*period — i.e. align the beat grid to
+// where the music's energy actually spikes, across the full duration.
+function dsAlignPhase(env, hopSize, sampleRate, periodSec) {
+  const hopSec = hopSize / sampleRate;
+  const periodHops = periodSec / hopSec;
+  const steps = Math.max(1, Math.round(periodHops));
+  let bestOffset = 0, bestScore = -Infinity;
+  for (let s = 0; s < steps; s++) {
+    const offHop = (s / steps) * periodHops;
+    let score = 0;
+    for (let t = offHop; t < env.length; t += periodHops) {
+      const idx = Math.round(t);
+      if (idx < env.length) score += env[idx];
+    }
+    if (score > bestScore) { bestScore = score; bestOffset = offHop; }
+  }
+  return bestOffset * hopSec;
+}
+
+// Full comb of beat times across [0, durationSec] from a period + phase.
+function dsCombBeats(durationSec, periodSec, phaseOffsetSec) {
+  if (!(periodSec > 0)) return [];
+  const beats = [];
+  let t = phaseOffsetSec;
+  while (t - periodSec >= 0) t -= periodSec;
+  for (; t <= durationSec + 1e-6; t += periodSec) {
+    if (t >= -1e-6) beats.push(Math.max(0, t));
+  }
+  return beats;
+}
+
+// Pure math core: Float32Array mono samples + sampleRate -> { bpm, beats,
+// periodSec } or null. No Web Audio API calls in here — callable directly
+// from tests with a synthesized signal.
+function dsAnalyzeSignal(mono, sampleRate, opts) {
+  opts = opts || {};
+  const hopSize = opts.hopSize || AUDIO_HOP_SIZE;
+  const minBpm = opts.minBpm || AUDIO_MIN_BPM;
+  const maxBpm = opts.maxBpm || AUDIO_MAX_BPM;
+  if (!mono || !mono.length || !sampleRate) return null;
+  const env = dsOnsetEnvelope(mono, hopSize);
+  if (!env.length) return null;
+  const tempo = dsEstimateTempo(env, hopSize, sampleRate, minBpm, maxBpm);
+  if (!tempo || !isFinite(tempo.bpm) || tempo.bpm <= 0) return null;
+  const phaseOffsetSec = dsAlignPhase(env, hopSize, sampleRate, tempo.periodSec);
+  const durationSec = mono.length / sampleRate;
+  const beats = dsCombBeats(durationSec, tempo.periodSec, phaseOffsetSec);
+  if (!beats.length) return null;
+  return { bpm: Math.round(tempo.bpm * 10) / 10, beats, periodSec: tempo.periodSec };
+}
+
+// Regenerate a beat comb at a new period, anchored to the phase of the first
+// existing beat — used by the ×2 / ÷2 octave-correction buttons.
+function dsRescaleBeats(beats, newPeriodSec, durationSec) {
+  if (!beats || !beats.length || !(newPeriodSec > 0)) return [];
+  return dsCombBeats(durationSec, newPeriodSec, beats[0]);
+}
+
+// Decode a video record's audio (blob) and run the math core on it. Lazy,
+// client-side only, via OfflineAudioContext.decodeAudioData — works headless
+// with no user-gesture requirement and no live audio graph to tear down.
+// Returns null gracefully for videos with no audio track or on decode
+// failure (e.g. an unsupported codec).
+async function analyzeVideoAudio(videoId) {
+  const rec = await dbGet('videos', videoId);
+  if (!rec || !rec.blob) return null;
+  const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!OfflineCtx) return null;
+  let audioBuffer;
+  try {
+    const arrayBuffer = await rec.blob.arrayBuffer();
+    const ctx = new OfflineCtx(1, 1, 44100);
+    audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+  } catch (err) {
+    console.warn('DS-07: audio decode failed (no audio track, or unsupported codec)', err);
+    return null;
+  }
+  if (!audioBuffer || !audioBuffer.numberOfChannels || !audioBuffer.length) return null;
+  await sleep(0); // yield before the heavy loops below — clips are short, but don't block a paint
+  const mono = dsDownmix(audioBuffer);
+  await sleep(0);
+  const result = dsAnalyzeSignal(mono, audioBuffer.sampleRate);
+  if (!result) return null;
+  return { bpm: result.bpm, beats: result.beats, analyzedAt: Date.now() };
+}
+
+// ─── UI state ───
+let _audioAnalysis = null;          // {bpm, beats, analyzedAt} for the attached video, or null
+let _audioAnalyzing = false;
+const _audioNullVideos = new Set(); // videoIds confirmed to have no usable audio this session (avoids auto-retry loops; manual re-click always allowed)
+let _snapToBeat = localStorage.getItem('dsPro.snapToBeat') === 'true';
+let _suggestCountsActive = false;
+let _suggestCountsIdx = 0;
+let _suggestCountsAnchor = 0;
+let _suggestCountsPeriod = 0;
+
+function clampBpmDisplay(bpm) { return Math.max(40, Math.min(260, bpm)); }
+
+async function analyzeCurrentVideoAudio() {
+  const videoId = state.current.videoId;
+  if (!videoId) { toast('Load a video first', true); return; }
+  if (_audioAnalyzing) return;
+  _audioAnalyzing = true;
+  const btn = document.getElementById('analyzeAudioBtn');
+  const status = document.getElementById('audioAnalysisStatus');
+  if (btn) btn.disabled = true;
+  if (status) { status.style.display = ''; status.textContent = 'analyzing…'; }
+  try {
+    const result = await analyzeVideoAudio(videoId);
+    if (state.current.videoId !== videoId) return; // superseded by another video while decoding
+    if (!result) {
+      _audioAnalysis = null;
+      _audioNullVideos.add(videoId);
+      if (status) status.textContent = 'no audio detected';
+      toast('No audio detected in this video');
+    } else {
+      _audioAnalysis = result;
+      _audioNullVideos.delete(videoId);
+      const rec = await dbGet('videos', videoId);
+      if (rec) { rec.audioAnalysis = result; await dbPut('videos', rec); }
+      if (status) status.textContent = `done — ${result.bpm} BPM`;
+      toast(`Detected ${result.bpm} BPM from audio`);
+    }
+  } catch (err) {
+    console.error('DS-07: analyzeCurrentVideoAudio failed', err);
+    _audioAnalysis = null;
+    if (status) status.textContent = 'analysis failed';
+    toast('Audio analysis failed', true);
+  } finally {
+    _audioAnalyzing = false;
+    if (btn) btn.disabled = false;
+    resetSuggestCounts();
+    renderAudioAnalysisUI();
+  }
+}
+
+async function adjustAnalysisBpm(factor) {
+  if (!_audioAnalysis) return;
+  const videoId = state.current.videoId;
+  if (!videoId) return;
+  const v = videoEl();
+  const durationSec = isFinite(v.duration) && v.duration > 0
+    ? v.duration
+    : (_audioAnalysis.beats[_audioAnalysis.beats.length - 1] || 0) + 2;
+  const newBpm = clampBpmDisplay(Math.round(_audioAnalysis.bpm * factor * 10) / 10);
+  const newPeriodSec = 60 / newBpm;
+  const beats = dsRescaleBeats(_audioAnalysis.beats, newPeriodSec, durationSec);
+  const newAnalysis = { bpm: Math.round(newBpm * 10) / 10, beats, analyzedAt: Date.now() };
+  _audioAnalysis = newAnalysis;
+  const rec = await dbGet('videos', videoId);
+  if (rec) { rec.audioAnalysis = newAnalysis; await dbPut('videos', rec); }
+  resetSuggestCounts();
+  renderAudioAnalysisUI();
+  toast(`BPM corrected to ${newAnalysis.bpm}`);
+}
+
+function renderAudioAnalysisUI() {
+  const has = !!(_audioAnalysis && _audioAnalysis.beats && _audioAnalysis.beats.length);
+  const bpmBadge = document.getElementById('bpmBadge');
+  const halfBtn = document.getElementById('bpmHalfBtn');
+  const doubleBtn = document.getElementById('bpmDoubleBtn');
+  if (bpmBadge) {
+    bpmBadge.style.display = has ? '' : 'none';
+    if (has) bpmBadge.textContent = `${_audioAnalysis.bpm} BPM`;
+  }
+  if (halfBtn) halfBtn.style.display = has ? '' : 'none';
+  if (doubleBtn) doubleBtn.style.display = has ? '' : 'none';
+  renderBeatTicks();
+  updateSuggestCountsBtn();
+}
+
+function renderBeatTicks() {
+  const wrap = document.getElementById('beatTicks');
+  if (!wrap) return;
+  const v = videoEl();
+  const dur = v.duration;
+  if (!_audioAnalysis || !_audioAnalysis.beats.length || !dur || !isFinite(dur)) {
+    wrap.classList.remove('show');
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.classList.add('show');
+  wrap.innerHTML = _audioAnalysis.beats
+    .filter(t => t >= 0 && t <= dur)
+    .map(t => `<div class="beat-tick" style="left:${(t / dur * 100).toFixed(3)}%"></div>`)
+    .join('');
+}
+
+function nearestBeat(t) {
+  if (!_audioAnalysis || !_audioAnalysis.beats.length) return t;
+  const beats = _audioAnalysis.beats;
+  let best = beats[0], bestDiff = Math.abs(best - t);
+  for (let i = 1; i < beats.length; i++) {
+    const d = Math.abs(beats[i] - t);
+    if (d < bestDiff) { bestDiff = d; best = beats[i]; }
+  }
+  return best;
+}
+function snapIfEnabled(t) { return _snapToBeat ? nearestBeat(t) : t; }
+
+function toggleSnapToBeat() {
+  _snapToBeat = !_snapToBeat;
+  localStorage.setItem('dsPro.snapToBeat', _snapToBeat);
+  updateSnapBeatBtn();
+}
+function updateSnapBeatBtn() {
+  const btn = document.getElementById('snapBeatBtn');
+  if (!btn) return;
+  btn.style.opacity = _snapToBeat ? '1' : '0.55';
+  btn.style.color = _snapToBeat ? 'var(--accent)' : '';
+  btn.style.borderColor = _snapToBeat ? 'var(--accent)' : '';
+}
+updateSnapBeatBtn();
+
+function clampVideoTime(t) {
+  const v = videoEl();
+  const dur = v.duration;
+  const hi = isFinite(dur) && dur > 0 ? dur : Math.max(t, 0);
+  return Math.max(0, Math.min(hi, t));
+}
+
+// "Suggest counts": from the current playhead, treat the nearest beat as
+// count 1, then each press seeks to the next consecutive beat so the user
+// can press C to capture as usual. Never captures anything itself. Cycles
+// back to "Suggest counts" after count 8 (a bar is always 8 counts wide —
+// see CLAUDE.md). Reset by Escape or by switching videos.
+function suggestCountsClick() {
+  if (!_audioAnalysis || !_audioAnalysis.beats.length) {
+    toast('Analyze audio first to enable count suggestions', true);
+    return;
+  }
+  const v = videoEl();
+  if (_suggestCountsActive && _suggestCountsIdx >= 8) {
+    resetSuggestCounts();
+    return;
+  }
+  if (!_suggestCountsActive) {
+    _suggestCountsAnchor = nearestBeat(v.currentTime || 0);
+    _suggestCountsPeriod = 60 / _audioAnalysis.bpm;
+    _suggestCountsActive = true;
+    _suggestCountsIdx = 1;
+    v.pause();
+    v.currentTime = clampVideoTime(_suggestCountsAnchor);
+  } else {
+    _suggestCountsIdx++;
+    const target = _suggestCountsAnchor + (_suggestCountsIdx - 1) * _suggestCountsPeriod;
+    v.pause();
+    v.currentTime = clampVideoTime(target);
+  }
+  updateTimeDisplay();
+  updateSuggestCountsBtn();
+}
+
+function resetSuggestCounts() {
+  _suggestCountsActive = false;
+  _suggestCountsIdx = 0;
+  updateSuggestCountsBtn();
+}
+
+function updateSuggestCountsBtn() {
+  const btn = document.getElementById('suggestCountsBtn');
+  if (!btn) return;
+  const has = !!(_audioAnalysis && _audioAnalysis.beats.length);
+  btn.style.display = has ? '' : 'none';
+  if (!has) return;
+  if (!_suggestCountsActive) btn.textContent = 'Suggest counts';
+  else if (_suggestCountsIdx >= 8) btn.textContent = 'Count 8 ✓ (click to restart)';
+  else btn.textContent = `Next count (${_suggestCountsIdx + 1})`;
+}
+
+// Choreo tab: offer the first bar's source video's analyzed BPM as a
+// one-click fill for #choreoBpm.
+async function fillChoreoBpmFromVideo() {
+  const bar = (state.currentChoreo.bars || []).map(normalizeBar).find(Boolean);
+  if (!bar || !bar.moveId) { toast('Add a move to the first bar first', true); return; }
+  const move = await dbGet('moves', bar.moveId);
+  if (!move || !move.videoId) { toast('That move has no source video', true); return; }
+  const rec = await dbGet('videos', move.videoId);
+  if (!rec || !rec.audioAnalysis || !rec.audioAnalysis.bpm) {
+    toast('No analyzed BPM for that video yet — use "Analyze audio" in Capture first', true);
+    return;
+  }
+  const bpm = Math.round(rec.audioAnalysis.bpm);
+  document.getElementById('choreoBpm').value = bpm;
+  state.currentChoreo.bpm = bpm;
+  markChoreoUnsaved();
+  toast(`BPM set to ${bpm} from analyzed video`);
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // VIDEO TIMELINE (capture)
 // ═══════════════════════════════════════════════════════════════════
 videoEl().addEventListener('play', () => {
@@ -4026,7 +4470,10 @@ videoEl().addEventListener('timeupdate', () => {
 });
 timelineEl().addEventListener('input', () => {
   const v = videoEl();
-  if (v.duration) v.currentTime = (timelineEl().value / 1000) * v.duration;
+  if (v.duration) {
+    const raw = (timelineEl().value / 1000) * v.duration;
+    v.currentTime = snapIfEnabled(raw); // DS-07: snap scrub target to nearest beat when enabled
+  }
 });
 
 // ═══════════════════════════════════════════════════════════════════
@@ -4099,7 +4546,7 @@ document.addEventListener('keydown', e => {
       case 'c': case 'C': captureFrame(); break;
       case '[': if (state.currentSet > 0) selectSet(state.currentSet - 1); break;
       case ']': if (state.currentSet < state.current.rhythmSets.length - 1) selectSet(state.currentSet + 1); break;
-      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); hidePhotoreel(); break;
+      case 'Escape': hideShortcuts(); hideChoreoList(); hideSetChooser(); hideUrlImport(); hidePhotoreel(); resetSuggestCounts(); break;
       default: {
         const num = parseInt(e.key);
         if (num >= 1 && num <= 8 && steps.includes(num)) selectStep(num);
