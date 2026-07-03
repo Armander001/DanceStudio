@@ -1603,6 +1603,8 @@ const state = {
   choreoBarIdx: 0,
   choreoAudioReady: false,
   choreoStopFlag: false,
+  choreoVolumeRampGen: 0,
+  choreoClickTimeouts: [],
   // cached videos (data url cache so same video url across moves)
   videoCache: new Map(), // id -> object url
   // cached lists
@@ -3343,23 +3345,77 @@ function playClick(accent = false) {
   osc.start(); osc.stop(clickCtx.currentTime + 0.09);
 }
 
+// Ramps video.volume from its current value to `target` over `ms` milliseconds
+// via requestAnimationFrame. Never touches `muted` — callers own that state.
+// Each call bumps a generation counter; a stale (superseded/cancelled) ramp
+// notices the mismatch and resolves without writing .volume again, so
+// stopChoreo() can cancel an in-flight ramp just by bumping the counter.
+function rampVolume(video, target, ms) {
+  return new Promise(resolve => {
+    if (!video) { resolve(); return; }
+    const gen = ++state.choreoVolumeRampGen;
+    const from = video.volume;
+    const clampedMs = Math.max(0, ms);
+    if (clampedMs === 0 || from === target) {
+      video.volume = target;
+      resolve();
+      return;
+    }
+    const t0 = performance.now();
+    function step(now) {
+      if (gen !== state.choreoVolumeRampGen) { resolve(); return; }
+      // Clamp both ends: rAF timestamps aren't guaranteed to be >= t0 (seen in
+      // headless/off-screen rendering), and an unclamped t would push volume
+      // outside the [0,1] range HTMLMediaElement requires (throws).
+      const t = Math.max(0, Math.min(1, (now - t0) / clampedMs));
+      video.volume = Math.max(0, Math.min(1, from + (target - from) * t));
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
 async function playChoreo() {
   if (state.choreoPlaying) return;
   const bpm = Math.max(40, Math.min(260, parseInt(document.getElementById('choreoBpm').value) || 180));
   state.currentChoreo.bpm = bpm;
   const beatMs = 60000 / bpm;
   const barMs = beatMs * 8;
+  const FADE_MS = Math.min(60, barMs / 4); // guard against absurdly fast bars
   state.choreoPlaying = true;
   state.choreoStopFlag = false;
+  state.choreoVolumeRampGen++;
+  state.choreoClickTimeouts.forEach(clearTimeout);
+  state.choreoClickTimeouts.length = 0;
   document.getElementById('playChoreoBtn').textContent = '⏸ Playing';
   const loop = document.getElementById('choreoLoop').checked;
   const metronome = document.getElementById('choreoClick').checked;
   const video = document.getElementById('choreoVideo');
   video.muted = false;
+  video.volume = 1;
   document.getElementById('choreoAudioState').textContent = 'unmuted';
   document.getElementById('choreoBarTotal').textContent = state.currentChoreo.bars.length;
 
   const byId = new Map(state.movesList.map(m => [m.id, m]));
+
+  // Prefetch object URLs for every source video this choreo touches, so bars
+  // that reuse the same video never trigger a src reassignment (no black
+  // flash / no re-decode stall). getVideoObjectUrl already caches per videoId;
+  // this just resolves them all up front so the per-bar loop stays sync.
+  const urlCache = new Map();
+  for (const rawBar of state.currentChoreo.bars) {
+    const bar = normalizeBar(rawBar);
+    const move = bar ? byId.get(bar.moveId) : null;
+    if (move?.videoId && !urlCache.has(move.videoId)) {
+      urlCache.set(move.videoId, await getVideoObjectUrl(move.videoId));
+    }
+  }
+
+  // Single playback epoch: every bar's end time and every metronome click is
+  // an absolute deadline computed from this, instead of chained setTimeouts,
+  // so nothing accumulates drift over a long loop.
+  let epoch = performance.now();
 
   do {
     for (let i = 0; i < state.currentChoreo.bars.length; i++) {
@@ -3381,18 +3437,24 @@ async function playChoreo() {
       if (move && setCount > 1) labelParts.push(`set ${bar.setIdx + 1}/${setCount}`);
       const nowLabel = labelParts.join(' · ') || '— empty bar —';
 
-      // Kick off video playback for this move (if any)
+      const barDeadline = epoch + (i + 1) * barMs;
+      const barStart = barDeadline - barMs;
+
+      // Kick off video playback for this move (if any). Start silent and
+      // fade in below, once the seek/play has settled, so the src/seek
+      // change never pops.
       if (move && move.videoId) {
-        const url = await getVideoObjectUrl(move.videoId);
+        const url = urlCache.get(move.videoId);
         if (url) {
           document.getElementById('choreoNowPlaying').textContent = nowLabel;
           const { start, end } = computeSetTimeWindow(move, bar.setIdx);
-          video.src = url;
+          if (video.src !== url) video.src = url;
           video.currentTime = start;
           const clipDur = Math.max(0.1, end - start);
           const rate = Math.max(0.5, Math.min(2.0, clipDur / (barMs / 1000)));
           video.playbackRate = rate;
           applyPreservePitch(video);
+          video.volume = 0;
           try { await video.play(); } catch (err) {
             document.getElementById('choreoAudioState').textContent = 'click anywhere to enable sound';
           }
@@ -3402,26 +3464,51 @@ async function playChoreo() {
         try { video.pause(); } catch(_) {}
       }
 
-      // Metronome ticks for this bar
+      // Metronome ticks for this bar, scheduled as absolute deadlines off the
+      // shared epoch (skip counts 4 and 8 for salsa).
       if (metronome) {
         for (let b = 0; b < 8; b++) {
-          setTimeout(() => {
+          if (state.currentChoreo.style === 'salsa' && (b === 3 || b === 7)) continue;
+          const delay = Math.max(0, (barStart + b * beatMs) - performance.now());
+          const t = setTimeout(() => {
             if (!state.choreoPlaying) return;
-            // Skip 4 and 8 for salsa
-            if (state.currentChoreo.style === 'salsa' && (b === 3 || b === 7)) return;
             playClick(b === 0);
-          }, b * beatMs);
+          }, delay);
+          state.choreoClickTimeouts.push(t);
         }
       }
 
-      await sleep(barMs);
+      // Fade audio in now that this bar's seek/play has settled.
+      await rampVolume(video, 1, FADE_MS);
+      if (state.choreoStopFlag) break;
+
+      // Hold at full volume until just before the bar boundary.
+      const untilFadeOut = (barDeadline - FADE_MS) - performance.now();
+      if (untilFadeOut > 0) await sleep(untilFadeOut);
+      if (state.choreoStopFlag) break;
+
+      // Fade out to silence right at the boundary, killing the pop from the
+      // next bar's src/seek change.
+      await rampVolume(video, 0, Math.max(0, barDeadline - performance.now()));
+
+      // Consume any leftover slack so the next bar starts exactly on the epoch.
+      const untilBoundary = barDeadline - performance.now();
+      if (untilBoundary > 0) await sleep(untilBoundary);
+
       try { video.pause(); } catch(_) {}
     }
+    // Re-anchor the epoch to the ideal end of this pass so a looped playthrough
+    // keeps counting from the same continuous clock instead of restarting it.
+    epoch += state.currentChoreo.bars.length * barMs;
   } while (loop && !state.choreoStopFlag);
 
+  state.choreoClickTimeouts.forEach(clearTimeout);
+  state.choreoClickTimeouts.length = 0;
   document.querySelectorAll('.bar-slot').forEach(el => el.classList.remove('playing'));
   state.choreoPlaying = false;
   state.choreoStopFlag = false;
+  try { video.pause(); } catch(_) {}
+  await rampVolume(video, 1, 0); // restore full volume immediately for the next run
   document.getElementById('playChoreoBtn').textContent = '▶ Play';
   document.getElementById('choreoNowPlaying').textContent = '—';
 }
@@ -3429,7 +3516,12 @@ async function playChoreo() {
 function stopChoreo() {
   state.choreoStopFlag = true;
   state.choreoPlaying = false;
-  try { document.getElementById('choreoVideo').pause(); } catch(_) {}
+  state.choreoVolumeRampGen++; // cancel any in-flight volume ramp
+  state.choreoClickTimeouts.forEach(clearTimeout);
+  state.choreoClickTimeouts.length = 0;
+  const video = document.getElementById('choreoVideo');
+  try { video.volume = 1; } catch(_) {} // don't leave the next play() silent
+  try { video.pause(); } catch(_) {}
   document.getElementById('playChoreoBtn').textContent = '▶ Play';
 }
 
